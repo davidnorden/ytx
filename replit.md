@@ -7,7 +7,7 @@ YTX is a fantasy stock market platform where YouTubers are publicly traded asset
 
 ### User Management
 - **Authentication**: Replit Auth integration with Google, GitHub, Apple, and email/password support
-- **Starting Capital**: New users receive 10,000 Ubits (platform currency)
+- **Starting Capital**: New users receive 1,000,000 Ubits (platform currency)
 - **Daily Bonuses**: 100-500 Ubits daily based on login streak (up to 30 days)
 - **Profile Management**: Track portfolio value, total assets, login streaks, and trade count
 

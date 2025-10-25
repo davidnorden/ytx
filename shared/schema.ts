@@ -31,7 +31,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  ubits: integer("ubits").notNull().default(10000),
+  ubits: integer("ubits").notNull().default(1000000),
   lastDailyBonus: timestamp("last_daily_bonus"),
   dailyBonusStreak: integer("daily_bonus_streak").notNull().default(0),
   totalTradesCount: integer("total_trades_count").notNull().default(0),
