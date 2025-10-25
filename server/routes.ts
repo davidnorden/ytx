@@ -1,0 +1,289 @@
+// Reference: javascript_log_in_with_replit blueprint
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // YouTuber routes
+  app.get("/api/youtubers", isAuthenticated, async (req, res) => {
+    try {
+      const youtubers = await storage.getAllYoutubers();
+      res.json(youtubers);
+    } catch (error) {
+      console.error("Error fetching YouTubers:", error);
+      res.status(500).json({ message: "Failed to fetch YouTubers" });
+    }
+  });
+
+  app.get("/api/youtubers/:id", isAuthenticated, async (req, res) => {
+    try {
+      const youtuber = await storage.getYoutuber(req.params.id);
+      if (!youtuber) {
+        return res.status(404).json({ message: "YouTuber not found" });
+      }
+      res.json(youtuber);
+    } catch (error) {
+      console.error("Error fetching YouTuber:", error);
+      res.status(500).json({ message: "Failed to fetch YouTuber" });
+    }
+  });
+
+  // Trade route
+  app.post("/api/youtubers/:id/trade", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const youtuberId = req.params.id;
+      const { type, shares } = req.body;
+
+      if (!type || !shares || shares <= 0) {
+        return res.status(400).json({ message: "Invalid trade parameters" });
+      }
+
+      const user = await storage.getUser(userId);
+      const youtuber = await storage.getYoutuber(youtuberId);
+
+      if (!user || !youtuber) {
+        return res.status(404).json({ message: "User or YouTuber not found" });
+      }
+
+      const totalCost = shares * youtuber.currentPrice;
+
+      if (type === "buy") {
+        // Check if user has enough Ubits
+        if (user.ubits < totalCost) {
+          return res.status(400).json({ message: "Insufficient Ubits" });
+        }
+
+        // Deduct Ubits
+        await storage.updateUserUbits(userId, user.ubits - totalCost);
+
+        // Update holdings
+        await storage.createOrUpdateHolding(userId, youtuberId, shares, youtuber.currentPrice);
+
+        // Create transaction
+        await storage.createTransaction({
+          userId,
+          youtuberId,
+          type: "buy",
+          shares,
+          pricePerShare: youtuber.currentPrice,
+          totalAmount: totalCost,
+        });
+
+        // Update trade count
+        await storage.incrementTradeCount(userId);
+
+        // Check for achievements
+        await checkAndUnlockAchievements(userId);
+
+      } else if (type === "sell") {
+        // Check if user has enough shares
+        const holding = await storage.getHolding(userId, youtuberId);
+        if (!holding || holding.shares < shares) {
+          return res.status(400).json({ message: "Insufficient shares" });
+        }
+
+        // Add Ubits
+        await storage.updateUserUbits(userId, user.ubits + totalCost);
+
+        // Update holdings
+        await storage.createOrUpdateHolding(userId, youtuberId, -shares, youtuber.currentPrice);
+
+        // Create transaction
+        await storage.createTransaction({
+          userId,
+          youtuberId,
+          type: "sell",
+          shares,
+          pricePerShare: youtuber.currentPrice,
+          totalAmount: totalCost,
+        });
+
+        // Update trade count
+        await storage.incrementTradeCount(userId);
+
+        // Check for achievements
+        await checkAndUnlockAchievements(userId);
+      }
+
+      res.json({ message: "Trade successful" });
+    } catch (error) {
+      console.error("Error executing trade:", error);
+      res.status(500).json({ message: "Failed to execute trade" });
+    }
+  });
+
+  // Portfolio routes
+  app.get("/api/portfolio", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const holdings = await storage.getUserHoldings(userId);
+      res.json(holdings);
+    } catch (error) {
+      console.error("Error fetching portfolio:", error);
+      res.status(500).json({ message: "Failed to fetch portfolio" });
+    }
+  });
+
+  app.get("/api/portfolio/:youtuberId", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const holding = await storage.getHolding(userId, req.params.youtuberId);
+      res.json(holding || null);
+    } catch (error) {
+      console.error("Error fetching holding:", error);
+      res.status(500).json({ message: "Failed to fetch holding" });
+    }
+  });
+
+  // Transaction routes
+  app.get("/api/transactions", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const transactions = await storage.getUserTransactions(userId);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching transactions:", error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
+  // Daily bonus route
+  app.post("/api/daily-bonus/claim", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check if user can claim bonus
+      const lastBonus = user.lastDailyBonus ? new Date(user.lastDailyBonus) : null;
+      const now = new Date();
+      
+      if (lastBonus) {
+        const timeSinceLastBonus = now.getTime() - lastBonus.getTime();
+        if (timeSinceLastBonus < 24 * 60 * 60 * 1000) {
+          return res.status(400).json({ message: "Daily bonus already claimed today" });
+        }
+      }
+
+      // Calculate streak
+      let newStreak = 1;
+      if (lastBonus) {
+        const daysSinceLastBonus = Math.floor((now.getTime() - lastBonus.getTime()) / (24 * 60 * 60 * 1000));
+        if (daysSinceLastBonus === 1) {
+          newStreak = (user.dailyBonusStreak || 0) + 1;
+        }
+      }
+
+      // Calculate bonus amount (100-500 Ubits based on streak)
+      const baseBonus = 100;
+      const streakBonus = Math.min(newStreak * 20, 400);
+      const bonusAmount = baseBonus + streakBonus;
+
+      // Update user
+      await storage.updateUserUbits(userId, user.ubits + bonusAmount);
+      await storage.updateDailyBonus(userId, newStreak);
+
+      res.json({ bonusAmount, newStreak });
+    } catch (error) {
+      console.error("Error claiming daily bonus:", error);
+      res.status(500).json({ message: "Failed to claim daily bonus" });
+    }
+  });
+
+  // Leaderboard route
+  app.get("/api/leaderboard", isAuthenticated, async (req, res) => {
+    try {
+      const leaderboard = await storage.getLeaderboard();
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch leaderboard" });
+    }
+  });
+
+  // Achievement routes
+  app.get("/api/achievements", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const allAchievements = await storage.getAllAchievements();
+      const userAchievements = await storage.getUserAchievements(userId);
+
+      // Map achievements with unlock status
+      const achievementsWithStatus = allAchievements.map(achievement => {
+        const unlocked = userAchievements.find(ua => ua.achievementId === achievement.id);
+        
+        // Calculate progress for locked achievements
+        let progress = 0;
+        if (!unlocked && user) {
+          if (achievement.id === "first_trade") {
+            progress = user.totalTradesCount > 0 ? 1 : 0;
+          } else if (achievement.id === "10_trades") {
+            progress = Math.min(user.totalTradesCount, 10);
+          } else if (achievement.id === "diamond_hands") {
+            // Would need to check transaction dates
+            progress = 0;
+          }
+        }
+
+        return {
+          ...achievement,
+          unlockedAt: unlocked?.unlockedAt,
+          progress,
+        };
+      });
+
+      res.json(achievementsWithStatus);
+    } catch (error) {
+      console.error("Error fetching achievements:", error);
+      res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
+
+// Helper function to check and unlock achievements
+async function checkAndUnlockAchievements(userId: string) {
+  const user = await storage.getUser(userId);
+  if (!user) return;
+
+  const transactions = await storage.getUserTransactions(userId);
+  const holdings = await storage.getUserHoldings(userId);
+
+  // First trade
+  if (transactions.length === 1) {
+    await storage.unlockAchievement(userId, "first_trade");
+  }
+
+  // 10 trades
+  if (transactions.length === 10) {
+    await storage.unlockAchievement(userId, "10_trades");
+  }
+
+  // Early bird (invested in 5 YouTubers)
+  if (holdings.length >= 5) {
+    await storage.unlockAchievement(userId, "early_bird");
+  }
+}

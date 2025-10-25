@@ -1,0 +1,285 @@
+// Reference: javascript_database and javascript_log_in_with_replit blueprints
+import {
+  users,
+  youtubers,
+  portfolioHoldings,
+  transactions,
+  achievements,
+  userAchievements,
+  type User,
+  type UpsertUser,
+  type Youtuber,
+  type InsertYoutuber,
+  type PortfolioHolding,
+  type InsertPortfolioHolding,
+  type Transaction,
+  type InsertTransaction,
+  type Achievement,
+  type UserAchievement,
+  type InsertUserAchievement,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, sql } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations (Required for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  updateUserUbits(userId: string, ubits: number): Promise<void>;
+  updateDailyBonus(userId: string, streak: number): Promise<void>;
+  incrementTradeCount(userId: string): Promise<void>;
+  
+  // YouTuber operations
+  getAllYoutubers(): Promise<Youtuber[]>;
+  getYoutuber(id: string): Promise<Youtuber | undefined>;
+  createYoutuber(youtuber: InsertYoutuber): Promise<Youtuber>;
+  updateYoutuberPrice(id: string, price: number, priceChange24h: number, priceHistory: { timestamp: number; price: number }[]): Promise<void>;
+  
+  // Portfolio operations
+  getUserHoldings(userId: string): Promise<(PortfolioHolding & { youtuber: Youtuber })[]>;
+  getHolding(userId: string, youtuberId: string): Promise<PortfolioHolding | undefined>;
+  createOrUpdateHolding(userId: string, youtuberId: string, shares: number, avgPrice: number): Promise<void>;
+  
+  // Transaction operations
+  createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+  getUserTransactions(userId: string): Promise<(Transaction & { youtuber: Youtuber })[]>;
+  
+  // Achievement operations
+  getAllAchievements(): Promise<Achievement[]>;
+  getUserAchievements(userId: string): Promise<(UserAchievement & { achievement: Achievement })[]>;
+  unlockAchievement(userId: string, achievementId: string): Promise<void>;
+  
+  // Leaderboard operations
+  getLeaderboard(): Promise<any[]>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  async updateUserUbits(userId: string, ubits: number): Promise<void> {
+    await db
+      .update(users)
+      .set({ ubits, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+  }
+
+  async updateDailyBonus(userId: string, streak: number): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        lastDailyBonus: new Date(),
+        dailyBonusStreak: streak,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async incrementTradeCount(userId: string): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        totalTradesCount: sql`${users.totalTradesCount} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+  }
+
+  // YouTuber operations
+  async getAllYoutubers(): Promise<Youtuber[]> {
+    return await db.select().from(youtubers).orderBy(desc(youtubers.subscriberCount));
+  }
+
+  async getYoutuber(id: string): Promise<Youtuber | undefined> {
+    const [youtuber] = await db.select().from(youtubers).where(eq(youtubers.id, id));
+    return youtuber;
+  }
+
+  async createYoutuber(youtuberData: InsertYoutuber): Promise<Youtuber> {
+    const [youtuber] = await db
+      .insert(youtubers)
+      .values(youtuberData)
+      .returning();
+    return youtuber;
+  }
+
+  async updateYoutuberPrice(id: string, price: number, priceChange24h: number, priceHistory: { timestamp: number; price: number }[]): Promise<void> {
+    await db
+      .update(youtubers)
+      .set({
+        currentPrice: price,
+        priceChange24h,
+        priceHistory,
+        updatedAt: new Date(),
+      })
+      .where(eq(youtubers.id, id));
+  }
+
+  // Portfolio operations
+  async getUserHoldings(userId: string): Promise<(PortfolioHolding & { youtuber: Youtuber })[]> {
+    const holdings = await db
+      .select()
+      .from(portfolioHoldings)
+      .leftJoin(youtubers, eq(portfolioHoldings.youtuberId, youtubers.id))
+      .where(eq(portfolioHoldings.userId, userId));
+
+    return holdings.map(h => ({
+      ...h.portfolio_holdings,
+      youtuber: h.youtubers!,
+    }));
+  }
+
+  async getHolding(userId: string, youtuberId: string): Promise<PortfolioHolding | undefined> {
+    const [holding] = await db
+      .select()
+      .from(portfolioHoldings)
+      .where(
+        and(
+          eq(portfolioHoldings.userId, userId),
+          eq(portfolioHoldings.youtuberId, youtuberId)
+        )
+      );
+    return holding;
+  }
+
+  async createOrUpdateHolding(userId: string, youtuberId: string, shares: number, avgPrice: number): Promise<void> {
+    const existing = await this.getHolding(userId, youtuberId);
+
+    if (existing) {
+      const newShares = existing.shares + shares;
+      if (newShares <= 0) {
+        // Delete holding if shares go to zero or negative
+        await db
+          .delete(portfolioHoldings)
+          .where(
+            and(
+              eq(portfolioHoldings.userId, userId),
+              eq(portfolioHoldings.youtuberId, youtuberId)
+            )
+          );
+      } else {
+        // Update existing holding
+        const newAvgPrice = ((existing.shares * existing.averagePurchasePrice) + (shares * avgPrice)) / newShares;
+        await db
+          .update(portfolioHoldings)
+          .set({
+            shares: newShares,
+            averagePurchasePrice: shares > 0 ? newAvgPrice : existing.averagePurchasePrice,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(portfolioHoldings.userId, userId),
+              eq(portfolioHoldings.youtuberId, youtuberId)
+            )
+          );
+      }
+    } else if (shares > 0) {
+      // Create new holding
+      await db
+        .insert(portfolioHoldings)
+        .values({
+          userId,
+          youtuberId,
+          shares,
+          averagePurchasePrice: avgPrice,
+        });
+    }
+  }
+
+  // Transaction operations
+  async createTransaction(transactionData: InsertTransaction): Promise<Transaction> {
+    const [transaction] = await db
+      .insert(transactions)
+      .values(transactionData)
+      .returning();
+    return transaction;
+  }
+
+  async getUserTransactions(userId: string): Promise<(Transaction & { youtuber: Youtuber })[]> {
+    const txs = await db
+      .select()
+      .from(transactions)
+      .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
+      .where(eq(transactions.userId, userId))
+      .orderBy(desc(transactions.createdAt));
+
+    return txs.map(tx => ({
+      ...tx.transactions,
+      youtuber: tx.youtubers!,
+    }));
+  }
+
+  // Achievement operations
+  async getAllAchievements(): Promise<Achievement[]> {
+    return await db.select().from(achievements);
+  }
+
+  async getUserAchievements(userId: string): Promise<(UserAchievement & { achievement: Achievement })[]> {
+    const userAchs = await db
+      .select()
+      .from(userAchievements)
+      .leftJoin(achievements, eq(userAchievements.achievementId, achievements.id))
+      .where(eq(userAchievements.userId, userId));
+
+    return userAchs.map(ua => ({
+      ...ua.user_achievements,
+      achievement: ua.achievements!,
+    }));
+  }
+
+  async unlockAchievement(userId: string, achievementId: string): Promise<void> {
+    await db
+      .insert(userAchievements)
+      .values({ userId, achievementId })
+      .onConflictDoNothing();
+  }
+
+  // Leaderboard operations
+  async getLeaderboard(): Promise<any[]> {
+    const allUsers = await db.select().from(users);
+    
+    const leaderboardData = await Promise.all(
+      allUsers.map(async (user) => {
+        const holdings = await this.getUserHoldings(user.id);
+        const portfolioValue = user.ubits + holdings.reduce((sum, h) => sum + (h.shares * h.youtuber.currentPrice), 0);
+        const portfolioChange = holdings.length > 0
+          ? holdings.reduce((sum, h) => sum + h.youtuber.priceChange24h, 0) / holdings.length
+          : 0;
+
+        return {
+          userId: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          profileImageUrl: user.profileImageUrl,
+          portfolioValue,
+          portfolioChange,
+          totalAssets: holdings.length,
+        };
+      })
+    );
+
+    return leaderboardData.sort((a, b) => b.portfolioValue - a.portfolioValue);
+  }
+}
+
+export const storage = new DatabaseStorage();
