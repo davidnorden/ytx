@@ -7,6 +7,13 @@ interface YouTubeChannelStats {
   subscriberCount: number;
   viewCount: number;
   videoCount: number;
+  channelThumbnail: string;
+  latestVideo?: {
+    videoId: string;
+    title: string;
+    thumbnail: string;
+    publishedAt: string;
+  };
   recentVideos: {
     viewCount: number;
     likeCount: number;
@@ -38,6 +45,15 @@ interface ChannelResponse {
 interface VideosResponse {
   items: {
     id: string;
+    snippet: {
+      title: string;
+      publishedAt: string;
+      thumbnails: {
+        high: {
+          url: string;
+        };
+      };
+    };
     statistics: {
       viewCount: string;
       likeCount: string;
@@ -66,19 +82,21 @@ async function fetchChannelStats(channelId: string): Promise<YouTubeChannelStats
 
   const channel = channelData.items[0];
   const stats = channel.statistics;
+  const channelThumbnail = channel.snippet.thumbnails.high.url;
 
   const uploadsPlaylistId = `UU${channelId.slice(2)}`;
   const playlistUrl = `${YOUTUBE_API_BASE}/playlistItems?part=contentDetails&playlistId=${uploadsPlaylistId}&maxResults=10&key=${YOUTUBE_API_KEY}`;
   const playlistRes = await fetch(playlistUrl);
   
   let recentVideos: YouTubeChannelStats["recentVideos"] = [];
+  let latestVideo: YouTubeChannelStats["latestVideo"] = undefined;
   
   if (playlistRes.ok) {
     const playlistData = await playlistRes.json();
     const videoIds = playlistData.items?.map((item: any) => item.contentDetails.videoId) || [];
     
     if (videoIds.length > 0) {
-      const videosUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds.join(",")}&key=${YOUTUBE_API_KEY}`;
+      const videosUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&id=${videoIds.join(",")}&key=${YOUTUBE_API_KEY}`;
       const videosRes = await fetch(videosUrl);
       
       if (videosRes.ok) {
@@ -88,6 +106,17 @@ async function fetchChannelStats(channelId: string): Promise<YouTubeChannelStats
           likeCount: parseInt(video.statistics.likeCount || "0"),
           commentCount: parseInt(video.statistics.commentCount || "0"),
         }));
+        
+        // Get latest video details
+        if (videosData.items.length > 0) {
+          const latest = videosData.items[0];
+          latestVideo = {
+            videoId: latest.id,
+            title: latest.snippet.title,
+            thumbnail: latest.snippet.thumbnails.high.url,
+            publishedAt: latest.snippet.publishedAt,
+          };
+        }
       }
     }
   }
@@ -96,6 +125,8 @@ async function fetchChannelStats(channelId: string): Promise<YouTubeChannelStats
     subscriberCount: parseInt(stats.subscriberCount),
     viewCount: parseInt(stats.viewCount),
     videoCount: parseInt(stats.videoCount),
+    channelThumbnail,
+    latestVideo,
     recentVideos,
   };
 }

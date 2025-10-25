@@ -322,11 +322,56 @@ export async function seedDatabase() {
         const metrics = await getChannelMetrics(channel.channelId);
         const price = calculatePrice(metrics);
         const priceHistory = generatePriceHistory(price, 30);
+
+        // Fetch channel thumbnail and latest video
+        const channelDetails = await (async () => {
+          try {
+            const response = await fetch(
+              `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${channel.channelId}&key=${process.env.YOUTUBE_API_KEY}`
+            );
+            if (!response.ok) return null;
+            const data = await response.json();
+            return data.items?.[0]?.snippet || null;
+          } catch {
+            return null;
+          }
+        })();
+
+        // Fetch latest video details
+        const latestVideo = await (async () => {
+          try {
+            const uploadsPlaylistId = `UU${channel.channelId.slice(2)}`;
+            const playlistRes = await fetch(
+              `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${uploadsPlaylistId}&maxResults=1&key=${process.env.YOUTUBE_API_KEY}`
+            );
+            if (!playlistRes.ok) return null;
+            const playlistData = await playlistRes.json();
+            const videoId = playlistData.items?.[0]?.contentDetails?.videoId;
+            if (!videoId) return null;
+
+            const videoRes = await fetch(
+              `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${process.env.YOUTUBE_API_KEY}`
+            );
+            if (!videoRes.ok) return null;
+            const videoData = await videoRes.json();
+            const video = videoData.items?.[0];
+            if (!video) return null;
+
+            return {
+              videoId: video.id,
+              title: video.snippet.title,
+              thumbnail: video.snippet.thumbnails.high.url,
+              publishedAt: video.snippet.publishedAt,
+            };
+          } catch {
+            return null;
+          }
+        })();
         
         await db.insert(youtubers).values({
           channelId: channel.channelId,
           name: channel.name,
-          thumbnailUrl: `https://i.ytimg.com/vi/${channel.channelId}/default.jpg`,
+          thumbnailUrl: channelDetails?.thumbnails?.high?.url || null,
           category: channel.category,
           subscriberCount: metrics.subscriberCount,
           currentPrice: price,
@@ -336,9 +381,15 @@ export async function seedDatabase() {
           uploadConsistency: metrics.uploadConsistency,
           priceHistory,
           verified: channel.verified,
+          latestVideoId: latestVideo?.videoId || null,
+          latestVideoTitle: latestVideo?.title || null,
+          latestVideoThumbnail: latestVideo?.thumbnail || null,
+          latestVideoPublishedAt: latestVideo?.publishedAt || null,
         });
         
         console.log(`✓ Seeded ${channel.name} with real data`);
+        // Add a small delay to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 1000));
       } catch (error) {
         console.error(`Failed to seed ${channel.name}:`, error);
       }

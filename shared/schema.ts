@@ -58,6 +58,10 @@ export const youtubers = pgTable("youtubers", {
   uploadConsistency: real("upload_consistency").notNull(),
   priceHistory: jsonb("price_history").$type<{ timestamp: number; price: number }[]>().notNull().default([]),
   verified: boolean("verified").notNull().default(false),
+  latestVideoId: varchar("latest_video_id"),
+  latestVideoTitle: varchar("latest_video_title"),
+  latestVideoThumbnail: varchar("latest_video_thumbnail"),
+  latestVideoPublishedAt: varchar("latest_video_published_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

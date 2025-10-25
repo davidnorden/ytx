@@ -99,6 +99,30 @@ export function YouTuberCard({ youtuber }: YouTuberCardProps) {
             </div>
           </div>
 
+          {youtuber.latestVideoThumbnail && (
+            <a
+              href={`https://youtube.com/watch?v=${youtuber.latestVideoId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block relative rounded-lg overflow-hidden border border-border/50 hover-elevate group/video"
+              data-testid={`link-latest-video-${youtuber.id}`}
+            >
+              <img 
+                src={youtuber.latestVideoThumbnail} 
+                alt={youtuber.latestVideoTitle || "Latest video"}
+                className="w-full aspect-video object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover/video:opacity-100 transition-opacity flex items-end p-2">
+                <p className="text-white text-xs font-medium line-clamp-2">
+                  {youtuber.latestVideoTitle}
+                </p>
+              </div>
+              <div className="absolute top-2 right-2 bg-black/90 text-white px-2 py-1 rounded text-xs font-medium">
+                Latest Video
+              </div>
+            </a>
+          )}
+
           {sparklineData.length > 1 && (
             <div className="h-12 w-full relative rounded-lg overflow-hidden bg-background/50 backdrop-blur-sm border border-border/50">
               <svg viewBox="0 0 100 40" className="w-full h-full" preserveAspectRatio="none">

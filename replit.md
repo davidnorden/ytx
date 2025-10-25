@@ -297,6 +297,10 @@ YouTube API has quota limits (10,000 units/day default). The system:
 ## Visual Design Enhancements
 
 ### YouTuber Card Features
+- **Latest Video Thumbnails**: Real YouTube video thumbnails fetched from the YouTube Data API
+- **Video Preview on Hover**: Hover over video thumbnails to see the full video title with gradient overlay
+- **Direct YouTube Links**: Click thumbnails to watch videos directly on YouTube
+- **Channel Thumbnails**: Actual channel profile pictures from YouTube
 - **Category-Specific Gradients**: Each category (Gaming, Tech, Education, etc.) has unique gradient backgrounds
 - **Dynamic Indicators**: 
   - 🔥 Fire badge for "hot" YouTubers (>5% price increase)
