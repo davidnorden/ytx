@@ -220,6 +220,35 @@ The app includes test IDs for all interactive elements following the pattern:
 - `REPL_ID`: Replit application ID (auto-provided)
 - `REPLIT_DOMAINS`: Allowed callback domains (auto-provided)
 - `ISSUER_URL`: OIDC issuer URL (defaults to Replit OIDC)
+- `YOUTUBE_API_KEY`: YouTube Data API v3 key for fetching real channel metrics
+
+## YouTube Data API Integration
+
+The platform now integrates with the YouTube Data API to fetch real-time channel statistics:
+
+### Features
+- **Real Channel Data**: Live subscriber counts, view counts, and video statistics
+- **Dynamic Pricing**: Share prices calculated from actual YouTube metrics
+- **Automatic Updates**: Background job updates prices every 24 hours
+- **Metrics Tracked**: Subscriber count, average views per video, engagement ratio, upload consistency
+
+### Price Calculation
+```
+Base Price = (Subscribers / 1M) × 100
+Engagement Bonus = Engagement Ratio × 50
+Views Bonus = (Avg Views / 1M) × 10
+Consistency Bonus = Upload Consistency × 20
+Final Price = Base + Engagement + Views + Consistency
+```
+
+### API Endpoints
+- `POST /api/admin/update-prices` - Manually trigger price update for all channels (admin only)
+
+### Rate Limiting
+YouTube API has quota limits (10,000 units/day default). The system:
+- Caches channel data for 1 hour using memoization
+- Updates prices every 24 hours to conserve quota
+- Throttles API calls with 1-second delay between channels
 
 ## Notes
 - All prices are stored and displayed in Ubits (platform currency)

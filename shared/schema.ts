@@ -35,6 +35,7 @@ export const users = pgTable("users", {
   lastDailyBonus: timestamp("last_daily_bonus"),
   dailyBonusStreak: integer("daily_bonus_streak").notNull().default(0),
   totalTradesCount: integer("total_trades_count").notNull().default(0),
+  isAdmin: boolean("is_admin").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

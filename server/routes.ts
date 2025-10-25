@@ -3,6 +3,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { updateAllPrices } from "./priceUpdateJob";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -257,6 +258,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching achievements:", error);
       res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
+  // Admin route to trigger price updates manually (protected, admin-only)
+  app.post("/api/admin/update-prices", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Check if user exists and is an admin
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      if (!user.isAdmin) {
+        return res.status(403).json({ message: "Access denied: Admin privileges required" });
+      }
+      
+      console.log(`Manual price update triggered by admin: ${user.email}`);
+      
+      // Run price update and wait for completion to provide feedback
+      try {
+        await updateAllPrices();
+        res.json({ message: "Price update completed successfully" });
+      } catch (updateError) {
+        console.error("Price update failed:", updateError);
+        res.status(500).json({ message: "Price update failed", error: String(updateError) });
+      }
+    } catch (error) {
+      console.error("Error triggering price update:", error);
+      res.status(500).json({ message: "Failed to trigger price update" });
     }
   });
 
