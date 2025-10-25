@@ -311,7 +311,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Not enough shares available" });
       }
 
-      const totalCost = shares * ipo.initialPrice;
+      // Round total cost to nearest integer to avoid decimal ubits
+      const totalCost = Math.round(shares * ipo.initialPrice);
       if (user.ubits < totalCost) {
         return res.status(400).json({ message: "Insufficient Ubits" });
       }

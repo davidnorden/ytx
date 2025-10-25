@@ -50,12 +50,14 @@ YTX is a fantasy stock market platform where YouTubers are publicly traded asset
 - **Type Safety**: Shared TypeScript types between frontend and backend
 
 ### Database Schema
-- **users**: User accounts with Ubits balance, streaks, and trade counts
+- **users**: User accounts with Ubits balance, streaks, trade counts, and admin flag
 - **youtubers**: Tradeable creator assets with pricing and metrics
 - **portfolio_holdings**: User share ownership with average purchase prices
 - **transactions**: Complete buy/sell history
 - **achievements**: Achievement definitions and unlock criteria
 - **user_achievements**: Unlocked achievements per user
+- **ipos**: IPO offerings with launch dates, pricing, shares offered/sold, and early investor bonuses
+- **ipo_participations**: User IPO investments tracking paid and bonus shares
 - **sessions**: Secure session storage for authentication
 
 ## Project Structure
@@ -75,6 +77,7 @@ client/
       YouTuberDetail.tsx
       Leaderboard.tsx
       Achievements.tsx
+      IPOs.tsx
     hooks/           # Custom React hooks
       useAuth.ts
     lib/             # Utilities
@@ -86,6 +89,8 @@ server/
   routes.ts         # API endpoints
   replitAuth.ts     # Authentication setup
   seed.ts           # Initial data seeding
+  youtubeService.ts # YouTube Data API integration
+  priceUpdateJob.ts # Background price updates
   index.ts          # Server entry point
 shared/
   schema.ts         # Shared TypeScript types and Drizzle schemas
@@ -115,6 +120,14 @@ shared/
 - `GET /api/leaderboard` - Get ranked portfolio values
 - `GET /api/achievements` - Get all achievements with unlock status
 - `POST /api/daily-bonus/claim` - Claim daily Ubit bonus
+
+### IPO
+- `GET /api/ipos` - List all IPOs (upcoming, active, completed)
+- `GET /api/ipos/:id` - Get IPO details with YouTuber data
+- `POST /api/ipos/:id/participate` - Invest in IPO (validates shares available, calculates bonuses)
+
+### Admin
+- `POST /api/admin/update-prices` - Manually trigger price update for all channels (admin only)
 
 ## Design System
 
@@ -222,9 +235,40 @@ The app includes test IDs for all interactive elements following the pattern:
 - `ISSUER_URL`: OIDC issuer URL (defaults to Replit OIDC)
 - `YOUTUBE_API_KEY`: YouTube Data API v3 key for fetching real channel metrics
 
+## IPO System
+
+The platform features a comprehensive IPO (Initial Public Offering) system for YouTuber channels:
+
+### Features
+- **Active IPOs**: Currently live offerings with countdown timers and real-time progress
+- **Upcoming IPOs**: Scheduled launches with launch dates displayed
+- **Completed IPOs**: Historical record of past offerings
+- **Early Investor Bonuses**: Participants receive bonus shares (10-20%) at no extra cost
+- **Share Accounting**: Bonus shares added without affecting portfolio cost basis
+- **Availability Tracking**: Prevents overselling by accounting for both paid and bonus shares
+- **IPO Discounts**: Initial prices typically 20-25% below market price
+
+### How It Works
+1. User browses active/upcoming IPOs on dedicated IPOs page
+2. Clicks "Invest Now" to open participation modal
+3. Enters desired share quantity with live cost/bonus calculation
+4. System validates funds and share availability (including bonuses)
+5. Purchased shares added with correct cost basis
+6. Bonus shares credited separately without changing average price
+7. IPO auto-completes when all shares (paid + bonus) are allocated
+8. Shares immediately tradeable on marketplace
+
+### Database Tables
+- `ipos`: Status, launch/end dates, initial price, shares offered/sold, bonus percentage
+- `ipo_participations`: User investments with paid shares, bonus shares, and amount paid
+
+### Seeded IPOs
+- Active IPO: NileRed with 15% early investor bonus, 10,000 shares at 20% discount
+- Upcoming IPO: Corridor Crew with 20% early investor bonus, 5,000 shares at 25% discount
+
 ## YouTube Data API Integration
 
-The platform now integrates with the YouTube Data API to fetch real-time channel statistics:
+The platform integrates with the YouTube Data API to fetch real-time channel statistics:
 
 ### Features
 - **Real Channel Data**: Live subscriber counts, view counts, and video statistics
