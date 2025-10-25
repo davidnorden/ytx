@@ -6,6 +6,8 @@ import {
   transactions,
   achievements,
   userAchievements,
+  ipos,
+  ipoParticipations,
   type User,
   type UpsertUser,
   type Youtuber,
@@ -17,6 +19,10 @@ import {
   type Achievement,
   type UserAchievement,
   type InsertUserAchievement,
+  type Ipo,
+  type InsertIpo,
+  type IpoParticipation,
+  type InsertIpoParticipation,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
@@ -39,6 +45,7 @@ export interface IStorage {
   getUserHoldings(userId: string): Promise<(PortfolioHolding & { youtuber: Youtuber })[]>;
   getHolding(userId: string, youtuberId: string): Promise<PortfolioHolding | undefined>;
   createOrUpdateHolding(userId: string, youtuberId: string, shares: number, avgPrice: number): Promise<void>;
+  addBonusShares(userId: string, youtuberId: string, bonusShares: number): Promise<void>;
   
   // Transaction operations
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
@@ -51,6 +58,14 @@ export interface IStorage {
   
   // Leaderboard operations
   getLeaderboard(): Promise<any[]>;
+  
+  // IPO operations
+  getAllIpos(): Promise<(Ipo & { youtuber: Youtuber })[]>;
+  getIpo(id: string): Promise<(Ipo & { youtuber: Youtuber }) | undefined>;
+  createIpo(ipo: InsertIpo): Promise<Ipo>;
+  participateInIpo(participation: InsertIpoParticipation): Promise<void>;
+  getUserIpoParticipations(userId: string): Promise<(IpoParticipation & { ipo: Ipo & { youtuber: Youtuber } })[]>;
+  updateIpoStatus(id: string, status: string, sharesSold: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -205,6 +220,37 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Add bonus shares without affecting cost basis
+  async addBonusShares(userId: string, youtuberId: string, bonusShares: number): Promise<void> {
+    const existing = await this.getHolding(userId, youtuberId);
+    
+    if (existing) {
+      // Add bonus shares without changing average purchase price
+      await db
+        .update(portfolioHoldings)
+        .set({
+          shares: existing.shares + bonusShares,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(portfolioHoldings.userId, userId),
+            eq(portfolioHoldings.youtuberId, youtuberId)
+          )
+        );
+    } else {
+      // If no holding exists, create one with zero cost basis
+      await db
+        .insert(portfolioHoldings)
+        .values({
+          userId,
+          youtuberId,
+          shares: bonusShares,
+          averagePurchasePrice: 0,
+        });
+    }
+  }
+
   // Transaction operations
   async createTransaction(transactionData: InsertTransaction): Promise<Transaction> {
     const [transaction] = await db
@@ -279,6 +325,68 @@ export class DatabaseStorage implements IStorage {
     );
 
     return leaderboardData.sort((a, b) => b.portfolioValue - a.portfolioValue);
+  }
+
+  // IPO operations
+  async getAllIpos(): Promise<(Ipo & { youtuber: Youtuber })[]> {
+    const allIpos = await db
+      .select()
+      .from(ipos)
+      .leftJoin(youtubers, eq(ipos.youtuberId, youtubers.id))
+      .orderBy(desc(ipos.launchDate));
+
+    return allIpos.map(row => ({
+      ...row.ipos,
+      youtuber: row.youtubers!,
+    }));
+  }
+
+  async getIpo(id: string): Promise<(Ipo & { youtuber: Youtuber }) | undefined> {
+    const [result] = await db
+      .select()
+      .from(ipos)
+      .leftJoin(youtubers, eq(ipos.youtuberId, youtubers.id))
+      .where(eq(ipos.id, id));
+
+    if (!result) return undefined;
+
+    return {
+      ...result.ipos,
+      youtuber: result.youtubers!,
+    };
+  }
+
+  async createIpo(ipoData: InsertIpo): Promise<Ipo> {
+    const [ipo] = await db.insert(ipos).values(ipoData).returning();
+    return ipo;
+  }
+
+  async participateInIpo(participation: InsertIpoParticipation): Promise<void> {
+    await db.insert(ipoParticipations).values(participation);
+  }
+
+  async getUserIpoParticipations(userId: string): Promise<(IpoParticipation & { ipo: Ipo & { youtuber: Youtuber } })[]> {
+    const participations = await db
+      .select()
+      .from(ipoParticipations)
+      .leftJoin(ipos, eq(ipoParticipations.ipoId, ipos.id))
+      .leftJoin(youtubers, eq(ipos.youtuberId, youtubers.id))
+      .where(eq(ipoParticipations.userId, userId));
+
+    return participations.map(row => ({
+      ...row.ipo_participations,
+      ipo: {
+        ...row.ipos!,
+        youtuber: row.youtubers!,
+      },
+    }));
+  }
+
+  async updateIpoStatus(id: string, status: string, sharesSold: number): Promise<void> {
+    await db
+      .update(ipos)
+      .set({ status, sharesSold, updatedAt: new Date() })
+      .where(eq(ipos.id, id));
   }
 }
 

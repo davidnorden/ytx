@@ -261,6 +261,114 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // IPO routes
+  app.get("/api/ipos", isAuthenticated, async (req, res) => {
+    try {
+      const allIpos = await storage.getAllIpos();
+      res.json(allIpos);
+    } catch (error) {
+      console.error("Error fetching IPOs:", error);
+      res.status(500).json({ message: "Failed to fetch IPOs" });
+    }
+  });
+
+  app.get("/api/ipos/:id", isAuthenticated, async (req, res) => {
+    try {
+      const ipo = await storage.getIpo(req.params.id);
+      if (!ipo) {
+        return res.status(404).json({ message: "IPO not found" });
+      }
+      res.json(ipo);
+    } catch (error) {
+      console.error("Error fetching IPO:", error);
+      res.status(500).json({ message: "Failed to fetch IPO" });
+    }
+  });
+
+  app.post("/api/ipos/:id/participate", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const ipoId = req.params.id;
+      const { shares } = req.body;
+
+      if (!shares || shares <= 0) {
+        return res.status(400).json({ message: "Invalid number of shares" });
+      }
+
+      const user = await storage.getUser(userId);
+      const ipo = await storage.getIpo(ipoId);
+
+      if (!user || !ipo) {
+        return res.status(404).json({ message: "User or IPO not found" });
+      }
+
+      if (ipo.status !== "active") {
+        return res.status(400).json({ message: "IPO is not currently active" });
+      }
+
+      const availableShares = ipo.sharesOffered - ipo.sharesSold;
+      if (shares > availableShares) {
+        return res.status(400).json({ message: "Not enough shares available" });
+      }
+
+      const totalCost = shares * ipo.initialPrice;
+      if (user.ubits < totalCost) {
+        return res.status(400).json({ message: "Insufficient Ubits" });
+      }
+
+      const bonusShares = Math.floor(shares * ipo.earlyInvestorBonus);
+      const totalShares = shares + bonusShares;
+
+      // Check if total shares (paid + bonus) would exceed available shares
+      if (ipo.sharesSold + totalShares > ipo.sharesOffered) {
+        return res.status(400).json({ message: "Not enough shares available (including bonus allocation)" });
+      }
+
+      await storage.updateUserUbits(userId, user.ubits - totalCost);
+
+      await storage.participateInIpo({
+        ipoId,
+        userId,
+        shares,
+        amountPaid: totalCost,
+        bonusShares,
+      });
+
+      // Add purchased shares to holdings with correct cost basis
+      await storage.createOrUpdateHolding(userId, ipo.youtuberId, shares, ipo.initialPrice);
+      
+      // Add bonus shares without affecting cost basis
+      if (bonusShares > 0) {
+        await storage.addBonusShares(userId, ipo.youtuberId, bonusShares);
+      }
+
+      await storage.createTransaction({
+        userId,
+        youtuberId: ipo.youtuberId,
+        type: "buy",
+        shares: totalShares,
+        pricePerShare: ipo.initialPrice,
+        totalAmount: totalCost,
+      });
+
+      // Update shares sold - track total shares distributed (paid + bonus)
+      const newSharesSold = ipo.sharesSold + totalShares;
+      const isCompleted = newSharesSold >= ipo.sharesOffered;
+      await storage.updateIpoStatus(ipoId, isCompleted ? "completed" : "active", newSharesSold);
+
+      res.json({ 
+        message: "IPO participation successful",
+        shares,
+        bonusShares,
+        totalShares,
+        amountPaid: totalCost,
+      });
+    } catch (error) {
+      console.error("Error participating in IPO:", error);
+      res.status(500).json({ message: "Failed to participate in IPO" });
+    }
+  });
+
   // Admin route to trigger price updates manually (protected, admin-only)
   app.post("/api/admin/update-prices", isAuthenticated, async (req: any, res) => {
     try {

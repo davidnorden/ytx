@@ -94,6 +94,9 @@ export default function Home() {
                 <Link href="/marketplace">
                   <Button variant="ghost" data-testid="link-marketplace">Marketplace</Button>
                 </Link>
+                <Link href="/ipos">
+                  <Button variant="ghost" data-testid="link-ipos">IPOs</Button>
+                </Link>
                 <Link href="/leaderboard">
                   <Button variant="ghost" data-testid="link-leaderboard">Leaderboard</Button>
                 </Link>

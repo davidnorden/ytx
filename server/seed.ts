@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { youtubers, achievements } from "@shared/schema";
+import { youtubers, achievements, ipos } from "@shared/schema";
 import { getChannelMetrics, calculatePrice } from "./youtubeService";
 
 const SEED_CHANNELS = [
@@ -213,6 +213,49 @@ export async function seedDatabase() {
     console.log("Seeding Achievements...");
     for (const achievement of SEED_ACHIEVEMENTS) {
       await db.insert(achievements).values(achievement);
+    }
+
+    // Seed sample IPOs
+    console.log("Seeding sample IPOs...");
+    const allYoutubers = await db.select().from(youtubers);
+    if (allYoutubers.length > 0) {
+      // Active IPO
+      const activeChannel = allYoutubers[allYoutubers.length - 1]; // Use last channel
+      const activeLaunch = new Date();
+      activeLaunch.setDate(activeLaunch.getDate() - 1); // Launched yesterday
+      const activeEnd = new Date(activeLaunch);
+      activeEnd.setDate(activeEnd.getDate() + 7); // 7-day IPO
+
+      await db.insert(ipos).values({
+        youtuberId: activeChannel.id,
+        status: "active",
+        launchDate: activeLaunch,
+        endDate: activeEnd,
+        initialPrice: activeChannel.currentPrice * 0.8, // 20% discount
+        sharesOffered: 10000,
+        earlyInvestorBonus: 0.15, // 15% bonus shares
+      });
+      console.log(`✓ Created active IPO for ${activeChannel.name}`);
+
+      // Upcoming IPO
+      if (allYoutubers.length > 1) {
+        const upcomingChannel = allYoutubers[allYoutubers.length - 2];
+        const upcomingLaunch = new Date();
+        upcomingLaunch.setDate(upcomingLaunch.getDate() + 3); // Launch in 3 days
+        const upcomingEnd = new Date(upcomingLaunch);
+        upcomingEnd.setDate(upcomingEnd.getDate() + 7);
+
+        await db.insert(ipos).values({
+          youtuberId: upcomingChannel.id,
+          status: "upcoming",
+          launchDate: upcomingLaunch,
+          endDate: upcomingEnd,
+          initialPrice: upcomingChannel.currentPrice * 0.75, // 25% discount
+          sharesOffered: 5000,
+          earlyInvestorBonus: 0.20, // 20% bonus shares for upcoming
+        });
+        console.log(`✓ Created upcoming IPO for ${upcomingChannel.name}`);
+      }
     }
 
     console.log("Database seeded successfully!");

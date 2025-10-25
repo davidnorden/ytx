@@ -72,6 +72,45 @@ export const insertYoutuberSchema = createInsertSchema(youtubers).omit({
 export type InsertYoutuber = z.infer<typeof insertYoutuberSchema>;
 export type Youtuber = typeof youtubers.$inferSelect;
 
+// IPOs (Initial Public Offerings)
+export const ipos = pgTable("ipos", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  youtuberId: varchar("youtuber_id").notNull().references(() => youtubers.id),
+  status: varchar("status").notNull().default("upcoming"), // upcoming, active, completed
+  launchDate: timestamp("launch_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  initialPrice: real("initial_price").notNull(),
+  sharesOffered: integer("shares_offered").notNull(),
+  sharesSold: integer("shares_sold").notNull().default(0),
+  earlyInvestorBonus: real("early_investor_bonus").notNull().default(0.1), // 10% extra shares
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertIpoSchema = createInsertSchema(ipos).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  sharesSold: true,
+});
+
+export type InsertIpo = z.infer<typeof insertIpoSchema>;
+export type Ipo = typeof ipos.$inferSelect;
+
+// IPO Participations
+export const ipoParticipations = pgTable("ipo_participations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  ipoId: varchar("ipo_id").notNull().references(() => ipos.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  shares: integer("shares").notNull(),
+  amountPaid: real("amount_paid").notNull(),
+  bonusShares: integer("bonus_shares").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type InsertIpoParticipation = typeof ipoParticipations.$inferInsert;
+export type IpoParticipation = typeof ipoParticipations.$inferSelect;
+
 // Portfolio Holdings
 export const portfolioHoldings = pgTable("portfolio_holdings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
