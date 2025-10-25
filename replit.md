@@ -294,9 +294,36 @@ YouTube API has quota limits (10,000 units/day default). The system:
 - Updates prices every 24 hours to conserve quota
 - Throttles API calls with 1-second delay between channels
 
+## Visual Design Enhancements
+
+### YouTuber Card Features
+- **Category-Specific Gradients**: Each category (Gaming, Tech, Education, etc.) has unique gradient backgrounds
+- **Dynamic Indicators**: 
+  - 🔥 Fire badge for "hot" YouTubers (>5% price increase)
+  - ⚡ Lightning bolt for trending creators (>3% price movement)
+- **Enhanced Sparklines**: Gradient-filled price history charts with smooth animations
+- **Colorful Category Badges**: Color-coded badges matching category themes
+- **Verified Badges**: Special styling for verified creators
+- **Hover Effects**: Smooth gradient opacity changes on card hover
+
+### Category Color Themes
+- **Gaming**: Purple to Pink gradients
+- **Tech**: Blue to Cyan gradients
+- **Education**: Green to Emerald gradients
+- **Entertainment**: Yellow to Orange gradients
+- **Science**: Cyan to Blue gradients
+- **Sports**: Red to Orange gradients
+- **Film**: Indigo to Purple gradients
+- **Comedy**: Pink to Rose gradients
+- **Beauty**: Rose to Pink gradients
+- **Food**: Orange to Amber gradients
+- **Music**: Violet to Purple gradients
+- **Finance**: Emerald to Green gradients
+
 ## Notes
 - All prices are stored and displayed in Ubits (platform currency)
 - Price changes are tracked every 24 hours
 - Achievement progress is calculated on-demand
 - Leaderboard rankings are computed real-time based on current prices
 - Sessions persist for 7 days with automatic token refresh
+- Platform features 27+ YouTubers across 12 different categories
