@@ -102,16 +102,25 @@ export async function seedDatabase() {
   try {
     console.log("Seeding database...");
 
-    // Check if data already exists
-    const existingYoutubers = await db.select().from(youtubers).limit(1);
-    if (existingYoutubers.length > 0) {
-      console.log("Database already seeded, skipping...");
-      return;
-    }
+    // Get existing YouTubers to check which channels are already seeded
+    const existingYoutubers = await db.select().from(youtubers);
+    const existingChannelIds = new Set(existingYoutubers.map(y => y.channelId));
+    
+    console.log(`Found ${existingYoutubers.length} existing YouTubers in database`);
+    console.log(`Will attempt to seed ${SEED_CHANNELS.length - existingChannelIds.size} new channels...`);
 
     // Seed YouTubers with real data from YouTube API
-    console.log("Seeding YouTubers with real YouTube data...");
+    let successCount = 0;
+    let skipCount = 0;
+    let errorCount = 0;
+    
     for (const channel of SEED_CHANNELS) {
+      // Skip if channel already exists
+      if (existingChannelIds.has(channel.channelId)) {
+        skipCount++;
+        continue;
+      }
+      
       try {
         const metrics = await getChannelMetrics(channel.channelId);
         const price = calculatePrice(metrics);
@@ -181,24 +190,40 @@ export async function seedDatabase() {
           latestVideoPublishedAt: latestVideo?.publishedAt || null,
         });
         
-        console.log(`✓ Seeded ${channel.name} with real data`);
+        successCount++;
+        console.log(`✓ Seeded ${channel.name} with real data (${successCount} new channels added)`);
         // Add a small delay to avoid rate limiting
         await new Promise(resolve => setTimeout(resolve, 1000));
       } catch (error) {
-        console.error(`Failed to seed ${channel.name}:`, error);
+        errorCount++;
+        console.error(`✗ Failed to seed ${channel.name}:`, error);
       }
     }
+    
+    console.log(`\n=== Seeding Summary ===`);
+    console.log(`✓ Successfully added: ${successCount} new YouTubers`);
+    console.log(`⊘ Skipped (already exist): ${skipCount} channels`);
+    console.log(`✗ Failed: ${errorCount} channels`);
+    console.log(`Total in database: ${existingYoutubers.length + successCount} YouTubers`);
 
-    // Seed Achievements
-    console.log("Seeding Achievements...");
-    for (const achievement of SEED_ACHIEVEMENTS) {
-      await db.insert(achievements).values(achievement);
+    // Seed Achievements (only if none exist)
+    const existingAchievements = await db.select().from(achievements).limit(1);
+    if (existingAchievements.length === 0) {
+      console.log("\nSeeding Achievements...");
+      for (const achievement of SEED_ACHIEVEMENTS) {
+        await db.insert(achievements).values(achievement);
+      }
+      console.log(`✓ Seeded ${SEED_ACHIEVEMENTS.length} achievements`);
+    } else {
+      console.log("\nAchievements already exist, skipping...");
     }
 
-    // Seed sample IPOs
-    console.log("Seeding sample IPOs...");
-    const allYoutubers = await db.select().from(youtubers);
-    if (allYoutubers.length > 0) {
+    // Seed sample IPOs (only if none exist)
+    const existingIPOs = await db.select().from(ipos).limit(1);
+    if (existingIPOs.length === 0) {
+      console.log("\nSeeding sample IPOs...");
+      const allYoutubers = await db.select().from(youtubers);
+      if (allYoutubers.length > 0) {
       // Active IPO
       const activeChannel = allYoutubers[allYoutubers.length - 1]; // Use last channel
       const activeLaunch = new Date();
@@ -236,9 +261,12 @@ export async function seedDatabase() {
         });
         console.log(`✓ Created upcoming IPO for ${upcomingChannel.name}`);
       }
+      }
+    } else {
+      console.log("\nIPOs already exist, skipping...");
     }
 
-    console.log("Database seeded successfully!");
+    console.log("\nDatabase seeding complete!");
   } catch (error) {
     console.error("Error seeding database:", error);
     throw error;
