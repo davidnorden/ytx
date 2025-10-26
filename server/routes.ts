@@ -63,7 +63,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User or YouTuber not found" });
       }
 
-      const totalCost = shares * youtuber.currentPrice;
+      // Round total cost to nearest integer to avoid decimal ubits
+      const totalCost = Math.round(shares * youtuber.currentPrice);
 
       if (type === "buy") {
         // Check if user has enough Ubits

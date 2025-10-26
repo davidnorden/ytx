@@ -23,6 +23,7 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Home} />
+          <Route path="/portfolio" component={Home} />
           <Route path="/marketplace" component={Marketplace} />
           <Route path="/youtuber/:id" component={YouTuberDetail} />
           <Route path="/leaderboard" component={Leaderboard} />
