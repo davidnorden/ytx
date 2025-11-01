@@ -124,6 +124,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await checkAndUnlockAchievements(userId);
       }
 
+      // Apply trading impact to demand multiplier atomically
+      // Buys push price up, sells push price down
+      const sharesTraded = type === "buy" ? shares : -shares;
+      await storage.applyTradingImpact(youtuberId, sharesTraded, youtuber.totalShares);
+
       res.json({ message: "Trade successful" });
     } catch (error) {
       console.error("Error executing trade:", error);

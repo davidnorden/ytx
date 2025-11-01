@@ -220,3 +220,34 @@ export async function updateChannelPrice(channelId: string): Promise<number> {
   const metrics = await getChannelMetrics(channelId);
   return calculatePrice(metrics);
 }
+
+/**
+ * Calculate trading impact on demand multiplier
+ * Larger trades relative to total shares have more price impact
+ * 
+ * @param sharesTrade - Number of shares traded (positive for buy, negative for sell)
+ * @param totalShares - Total shares available for this YouTuber
+ * @param currentMultiplier - Current demand multiplier
+ * @returns New demand multiplier (clamped between 0.5 and 2.0)
+ */
+export function calculateTradingImpact(
+  sharesTraded: number,
+  totalShares: number,
+  currentMultiplier: number
+): number {
+  // Calculate what percentage of total shares are being traded
+  const tradePercentage = Math.abs(sharesTraded) / totalShares;
+  
+  // Impact factor: each 1% of shares traded moves multiplier by 0.5%
+  // This means trading 10% of shares moves price by 5%
+  const impactFactor = 0.5;
+  const priceImpact = tradePercentage * impactFactor;
+  
+  // Positive for buys (increases multiplier), negative for sells (decreases it)
+  const direction = sharesTraded > 0 ? 1 : -1;
+  const newMultiplier = currentMultiplier + (priceImpact * direction);
+  
+  // Clamp multiplier between 0.5x and 2.0x
+  // This prevents extreme price manipulation
+  return Math.max(0.5, Math.min(2.0, newMultiplier));
+}

@@ -40,6 +40,8 @@ export interface IStorage {
   getYoutuber(id: string): Promise<Youtuber | undefined>;
   createYoutuber(youtuber: InsertYoutuber): Promise<Youtuber>;
   updateYoutuberPrice(id: string, price: number, priceChange24h: number, priceHistory: { timestamp: number; price: number }[]): Promise<void>;
+  updateYoutuberDemand(id: string, demandMultiplier: number, currentPrice: number): Promise<void>;
+  applyTradingImpact(id: string, sharesTraded: number, totalShares: number): Promise<void>;
   
   // Portfolio operations
   getUserHoldings(userId: string): Promise<(PortfolioHolding & { youtuber: Youtuber })[]>;
@@ -146,6 +148,54 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date(),
       })
       .where(eq(youtubers.id, id));
+  }
+
+  async updateYoutuberDemand(id: string, demandMultiplier: number, currentPrice: number): Promise<void> {
+    await db
+      .update(youtubers)
+      .set({
+        demandMultiplier,
+        currentPrice,
+        updatedAt: new Date(),
+      })
+      .where(eq(youtubers.id, id));
+  }
+
+  async applyTradingImpact(id: string, sharesTraded: number, totalShares: number): Promise<void> {
+    // Atomic update with row locking to prevent concurrent trade race conditions
+    const tradePercentage = Math.abs(sharesTraded) / totalShares;
+    const impactFactor = 0.5;
+    const priceImpact = tradePercentage * impactFactor;
+    const direction = sharesTraded > 0 ? 1 : -1;
+    const delta = priceImpact * direction;
+
+    // Lock the row during SELECT, compute new multiplier once, then UPDATE
+    // FOR UPDATE ensures row is locked before reading, preventing lost updates
+    await db.execute(sql`
+      WITH locked_row AS (
+        SELECT 
+          id,
+          base_price,
+          demand_multiplier
+        FROM ${youtubers}
+        WHERE id = ${id}
+        FOR UPDATE
+      ),
+      new_values AS (
+        SELECT
+          id,
+          base_price,
+          GREATEST(0.5, LEAST(2.0, demand_multiplier + ${delta})) as new_multiplier
+        FROM locked_row
+      )
+      UPDATE ${youtubers}
+      SET 
+        demand_multiplier = new_values.new_multiplier,
+        current_price = new_values.base_price * new_values.new_multiplier,
+        updated_at = NOW()
+      FROM new_values
+      WHERE ${youtubers}.id = new_values.id
+    `);
   }
 
   // Portfolio operations

@@ -27,12 +27,20 @@ I prefer simple language and clear explanations. I want iterative development, w
   - **Starting Capital**: 1,000,000 ubits per user ($10,000 USD equivalent)
   - **Maximum Supported Users**: 5 million users
   - **Shares Model**: Each YouTuber is divided into **10 million shares**. Stock prices represent the price **per share**, not the total channel value.
-- **Dynamic Pricing Algorithm**: YouTuber stock prices (per share) are calculated based on real-world channel valuation:
-  1. Calculate total channel value in USD:
+- **Dynamic Pricing Algorithm**: YouTuber stock prices (per share) combine intrinsic value with market sentiment:
+  1. **Base Price (Fair Value)**: Calculated from YouTube metrics:
      - Estimate annual revenue (ad + sponsorship) using CPM ($3), view counts, and engagement
      - Apply business valuation multiple (2-5x) based on subscriber count
-  2. Divide by total shares (10 million) to get price per share in USD
-  3. Convert to ubits: price_per_share = (channel_value_usd / 10,000,000) / 0.01
+     - Divide by total shares (10 million) to get price per share in USD
+     - Convert to ubits: base_price = (channel_value_usd / 10,000,000) / 0.01
+  2. **Demand Multiplier (Market Sentiment)**: Ranges from 0.5x to 2.0x
+     - Starts at 1.0x (trading at fair value)
+     - Increases when users buy shares (higher demand)
+     - Decreases when users sell shares (lower demand)
+     - Trading impact: Each 1% of total shares traded moves multiplier by 0.5%
+     - Example: Trading 10% of shares moves price by 5%
+  3. **Final Price**: current_price = base_price × demand_multiplier
+  - **Mean Reversion**: Multiplier gradually returns to 1.0 during daily updates (10% reversion per day)
   - Factors: subscriber count, average views per video, engagement ratio (1-5%), upload consistency
   - Prices update automatically every 24 hours
   - Historical data: 180 days (6 months) of price history tracked per YouTuber

@@ -52,7 +52,9 @@ export const youtubers = pgTable("youtubers", {
   category: varchar("category").notNull(), // Gaming, Beauty, Tech, etc.
   subscriberCount: integer("subscriber_count").notNull(),
   totalShares: integer("total_shares").notNull().default(10000000), // Each YouTuber divided into 10M shares
-  currentPrice: real("current_price").notNull(),
+  basePrice: real("base_price").notNull().default(100), // Fair value from YouTube metrics
+  demandMultiplier: real("demand_multiplier").notNull().default(1.0), // Market sentiment (0.5-2.0)
+  currentPrice: real("current_price").notNull(), // basePrice * demandMultiplier
   priceChange24h: real("price_change_24h").notNull().default(0),
   averageViews: integer("average_views").notNull(),
   engagementRatio: real("engagement_ratio").notNull(),

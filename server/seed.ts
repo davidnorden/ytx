@@ -178,6 +178,8 @@ export async function seedDatabase() {
           thumbnailUrl: channelDetails?.thumbnails?.high?.url || null,
           category: channel.category,
           subscriberCount: metrics.subscriberCount,
+          basePrice: price,
+          demandMultiplier: 1.0,
           currentPrice: price,
           priceChange24h: (Math.random() - 0.5) * 5,
           averageViews: Math.round(metrics.avgViewsPerVideo),

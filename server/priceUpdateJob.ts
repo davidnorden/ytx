@@ -12,21 +12,33 @@ export async function updateAllPrices() {
     for (const youtuber of allYoutubers) {
       try {
         const metrics = await getChannelMetrics(youtuber.channelId);
-        const newPrice = calculatePrice(metrics, youtuber.totalShares);
-        const priceChange = ((newPrice - youtuber.currentPrice) / youtuber.currentPrice) * 100;
+        
+        // Calculate new base price from YouTube metrics (fair value)
+        const newBasePrice = calculatePrice(metrics, youtuber.totalShares);
+        
+        // Apply mean reversion: pull demandMultiplier toward 1.0 by 10% per day
+        const currentMultiplier = youtuber.demandMultiplier;
+        const reversionRate = 0.1;
+        const newMultiplier = currentMultiplier + (1.0 - currentMultiplier) * reversionRate;
+        
+        // Calculate actual market price = base price × demand multiplier
+        const newCurrentPrice = newBasePrice * newMultiplier;
+        const priceChange = ((newCurrentPrice - youtuber.currentPrice) / youtuber.currentPrice) * 100;
         
         const updatedPriceHistory = [
           ...youtuber.priceHistory,
           {
             timestamp: Date.now(),
-            price: newPrice,
+            price: newCurrentPrice,
           },
         ].slice(-180); // Keep 180 days (6 months) of historical data
         
         await db
           .update(youtubers)
           .set({
-            currentPrice: newPrice,
+            basePrice: newBasePrice,
+            demandMultiplier: newMultiplier,
+            currentPrice: newCurrentPrice,
             priceChange24h: priceChange,
             subscriberCount: metrics.subscriberCount,
             averageViews: Math.round(metrics.avgViewsPerVideo),
@@ -37,7 +49,7 @@ export async function updateAllPrices() {
           })
           .where(sql`${youtubers.channelId} = ${youtuber.channelId}`);
         
-        console.log(`✓ Updated ${youtuber.name}: ${youtuber.currentPrice} → ${newPrice} (${priceChange > 0 ? '+' : ''}${priceChange.toFixed(2)}%)`);
+        console.log(`✓ Updated ${youtuber.name}: $${youtuber.currentPrice.toFixed(2)} → $${newCurrentPrice.toFixed(2)} (${priceChange > 0 ? '+' : ''}${priceChange.toFixed(2)}%) [Base: $${newBasePrice.toFixed(2)}, Multiplier: ${newMultiplier.toFixed(3)}x]`);
         
         await new Promise(resolve => setTimeout(resolve, 1000));
       } catch (error) {
