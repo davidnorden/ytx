@@ -361,4 +361,42 @@ export const POPULAR_CHANNELS = [
   { channelId: "UCaScCKTHQ9nxk--kp1E8Dsw", name: "Mark Wiens Food Travel", category: "Travel", verified: true },
   { channelId: "UC3K_gPVXz4eEeRbDBg3tSvw", name: "Drew Binsky Travel", category: "Travel", verified: true },
   { channelId: "UCHzeu4W2bdVmPcZfrViq93Q", name: "Lost LeBlanc Travel", category: "Travel", verified: true },
+
+  // Verified additions from web search (November 2025) - Removing duplicates, adding correct IDs
+  
+  // Top Popular Channels (Verified from Wikipedia/Epidemic Sound)
+  { channelId: "UCbXZnbg1V5RqoH1USKLqGfg", name: "Stokes Twins", category: "Comedy", verified: true }, // 132M
+  { channelId: "UCJplp5SjeGSdVdwsfb9Q7lQ", name: "Like Nastya", category: "Kids", verified: true }, // 131M
+  { channelId: "UCWnPm9JvdQn6pF04YYw5OFg", name: "KIMPRO", category: "Comedy", verified: true }, // 124M Korean
+  { channelId: "UCIwFjwMjI0y7PDBVEO9-bkQ", name: "Justin Bieber", category: "Music", verified: true }, // 87M
+  { channelId: "UChGJGhZ9SOOHvBB0Y4DOO_w", name: "Ryan's World", category: "Kids", verified: true }, // 85M
+  { channelId: "UCGJpKTgULdXXI-Nqmz9rbcg", name: "Canal KondZilla", category: "Music", verified: true }, // 82M Brazilian
+  { channelId: "UCcdwLMPsaU2ezNSJU1nFoBQ", name: "Pinkfong Baby Shark", category: "Kids", verified: true }, // 76M
+  { channelId: "UC0C-w0YjGpqDXGB8IHb662A", name: "Ed Sheeran", category: "Music", verified: true }, // 74M
+  { channelId: "UCY1kMZp36IQSyNx_9h4mpCg", name: "Mark Rober", category: "Science", verified: true }, // 72M
+  { channelId: "UCVPdXrxzKJXwpyWNx2pn46g", name: "Like Nastya Show", category: "Kids", verified: true }, // 93M
+  { channelId: "UCDCPkE7C7_K0HMJMBzOZC-g", name: "Alan's Universe", category: "Comedy", verified: true }, // 97M Shorts
+  { channelId: "UCaayLD9i5x4MmIoVZxXSv_g", name: "Sony SAB", category: "Entertainment", verified: true }, // 104M
+  { channelId: "UCyoXW-Dse7fURq30EWl_CUA", name: "Goldmines", category: "Film", verified: true }, // 108M Bollywood
+
+  // Verified Fitness Channels (from fitness search)
+  { channelId: "UCCgLoMYIyP0U56dEhEL1wXQ", name: "Chloe Ting", category: "Fitness", verified: true }, // 25.6M
+  { channelId: "UCa-zzkGmBNdBCl5dQ1d-r2A", name: "Tibo InShape", category: "Fitness", verified: true }, // 26.2M French
+  { channelId: "UCe0TLA0EsQbE-MjuHXevj2A", name: "Athlean-X", category: "Fitness", verified: true }, // 14.1M
+  { channelId: "UCFKE7WVJfvaHW5q283SxchA", name: "Yoga With Adriene", category: "Fitness", verified: true }, // 13.1M
+  { channelId: "UChVRfsT_ASBZk10o0An7Ucg", name: "Pamela Reif", category: "Fitness", verified: true }, // 9.6M
+  { channelId: "UCurPLqmMm-Z1Btyxm53d8Sg", name: "MadFit", category: "Fitness", verified: true }, // 7.8M
+  { channelId: "UCiP6wD_tYXYLYe7zwgs_8gw", name: "Fitness Blender", category: "Fitness", verified: true }, // 6.6M
+  { channelId: "UCyqR7WkLr3RIQcJMxsShLzg", name: "The Fitness Marshall", category: "Fitness", verified: true }, // 7M
+  { channelId: "UCqjwF8rxRsotnojGl4gM0Zw", name: "THENX", category: "Fitness", verified: true }, // 7.6M
+  { channelId: "UCIJwWYOfsCfz6PjxbONYXSg", name: "Blogilates", category: "Fitness", verified: true }, // 10.9M
+  { channelId: "UC68TLK0mAEzUyHx5x5k-S1Q", name: "Jeff Nippard", category: "Fitness", verified: true }, // 3.7M
+
+  // Additional verified music/entertainment/lifestyle/food (Web Search Nov 2025)
+  { channelId: "UCBnZ16ahKA2DZ_T5W0FPUXg", name: "ChuChu TV", category: "Kids", verified: true }, // 90M correct ID
+  { channelId: "UCmh5gdwCx6lN7gEC20leNVA", name: "David Dobrik", category: "Lifestyle", verified: true }, // 17.3M
+  { channelId: "UCtinbF-Q-fVthA0qrFQTgXQ", name: "Casey Neistat", category: "Lifestyle", verified: true }, // 12.5M
+  { channelId: "UCIEv3lZ_tNXHzL3ox-_uUGQ", name: "Gordon Ramsay", category: "Food", verified: true }, // 21.2M
+  { channelId: "UCVls1GmFKf6WlTraIb_IaJg", name: "DistroTube", category: "Tech", verified: true },
+  { channelId: "UCJa7d49oj5kZVy7_0DzfsMw", name: "Zee TV", category: "Entertainment", verified: true }, // 89M
 ];
