@@ -123,8 +123,9 @@ export async function seedDatabase() {
       
       try {
         const metrics = await getChannelMetrics(channel.channelId);
-        const price = calculatePrice(metrics);
-        const priceHistory = generatePriceHistory(price, 30);
+        const totalShares = 10000000; // 10 million shares per YouTuber
+        const price = calculatePrice(metrics, totalShares);
+        const priceHistory = generatePriceHistory(price, 180); // 6 months of history
 
         // Fetch channel thumbnail and latest video
         const channelDetails = await (async () => {

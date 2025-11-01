@@ -12,7 +12,7 @@ export async function updateAllPrices() {
     for (const youtuber of allYoutubers) {
       try {
         const metrics = await getChannelMetrics(youtuber.channelId);
-        const newPrice = calculatePrice(metrics);
+        const newPrice = calculatePrice(metrics, youtuber.totalShares);
         const priceChange = ((newPrice - youtuber.currentPrice) / youtuber.currentPrice) * 100;
         
         const updatedPriceHistory = [
@@ -21,7 +21,7 @@ export async function updateAllPrices() {
             timestamp: Date.now(),
             price: newPrice,
           },
-        ].slice(-30);
+        ].slice(-180); // Keep 180 days (6 months) of historical data
         
         await db
           .update(youtubers)

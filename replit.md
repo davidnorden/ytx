@@ -26,12 +26,16 @@ I prefer simple language and clear explanations. I want iterative development, w
   - **Supply Distribution**: 50% (5 trillion) for new users, 50% (5 trillion) for rewards/growth
   - **Starting Capital**: 1,000,000 ubits per user ($10,000 USD equivalent)
   - **Maximum Supported Users**: 5 million users
-- **Dynamic Pricing Algorithm**: YouTuber stock prices are calculated based on real-world channel valuation:
-  1. Estimate annual revenue (ad revenue + sponsorships) using CPM, view counts, and engagement
-  2. Apply business valuation multiple (2-5x) based on subscriber count
-  3. Convert USD value to ubits (value / $0.01)
-  - Factors: subscriber count, average views per video, engagement ratio, upload consistency
-  - Prices update dynamically with 24-hour price movement tracking
+  - **Shares Model**: Each YouTuber is divided into **10 million shares**. Stock prices represent the price **per share**, not the total channel value.
+- **Dynamic Pricing Algorithm**: YouTuber stock prices (per share) are calculated based on real-world channel valuation:
+  1. Calculate total channel value in USD:
+     - Estimate annual revenue (ad + sponsorship) using CPM ($3), view counts, and engagement
+     - Apply business valuation multiple (2-5x) based on subscriber count
+  2. Divide by total shares (10 million) to get price per share in USD
+  3. Convert to ubits: price_per_share = (channel_value_usd / 10,000,000) / 0.01
+  - Factors: subscriber count, average views per video, engagement ratio (1-5%), upload consistency
+  - Prices update automatically every 24 hours
+  - Historical data: 180 days (6 months) of price history tracked per YouTuber
 - **Achievement System**: Automatic unlocking based on user actions (e.g., First Trade, Diamond Hands, Login Streaks).
 - **Daily Bonus Mechanics**: Progressive daily Ubit bonuses based on login streaks, maxing at 500 Ubits.
 - **IPO System**: Comprehensive Initial Public Offering system for channels, offering early investor bonuses and discounted initial prices. It manages active, upcoming, and completed IPOs.

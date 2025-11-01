@@ -171,10 +171,10 @@ export async function getChannelMetrics(channelId: string): Promise<PricingMetri
   };
 }
 
-export function calculatePrice(metrics: PricingMetrics): number {
+export function calculatePrice(metrics: PricingMetrics, totalShares: number = 10000000): number {
   // New Economic Model based on real-world channel valuation
   // 1 ubit = $0.01 USD
-  // price_ubits = Channel Value (USD) / 0.01
+  // price_per_share = (Channel Value USD / Total Shares) / 0.01
   
   // Step 1: Estimate annual revenue based on views and engagement
   // Average CPM (Cost Per Mille) for YouTube: $2-$5, we'll use $3
@@ -204,14 +204,16 @@ export function calculatePrice(metrics: PricingMetrics): number {
   // Caps at 5x for mega-channels
   const subscriberMultiplier = Math.min(2 + (metrics.subscriberCount / 50000000), 5);
   
-  // Final channel valuation in USD
+  // Step 5: Calculate total channel valuation in USD
   const channelValueUSD = totalAnnualRevenue * subscriberMultiplier;
   
-  // Step 5: Convert to ubits (1 ubit = $0.01 USD)
-  const priceInUbits = channelValueUSD / 0.01;
+  // Step 6: Calculate price per share
+  // Divide total value by number of shares, then convert to ubits
+  const pricePerShareUSD = channelValueUSD / totalShares;
+  const pricePerShareUbits = pricePerShareUSD / 0.01;
   
-  // Ensure minimum price of 100 ubits ($1 USD value)
-  return Math.max(Math.round(priceInUbits * 100) / 100, 100);
+  // Ensure minimum price of 1 ubit ($0.01 USD per share)
+  return Math.max(Math.round(pricePerShareUbits * 100) / 100, 1);
 }
 
 export async function updateChannelPrice(channelId: string): Promise<number> {

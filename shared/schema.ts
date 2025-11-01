@@ -51,6 +51,7 @@ export const youtubers = pgTable("youtubers", {
   thumbnailUrl: varchar("thumbnail_url"),
   category: varchar("category").notNull(), // Gaming, Beauty, Tech, etc.
   subscriberCount: integer("subscriber_count").notNull(),
+  totalShares: integer("total_shares").notNull().default(10000000), // Each YouTuber divided into 10M shares
   currentPrice: real("current_price").notNull(),
   priceChange24h: real("price_change_24h").notNull().default(0),
   averageViews: integer("average_views").notNull(),
