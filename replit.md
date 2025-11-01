@@ -19,7 +19,19 @@ I prefer simple language and clear explanations. I want iterative development, w
 ### Technical Implementations
 - **Frontend**: React with TypeScript, Wouter for routing, TanStack Query for server state, React Hook Form with Zod for forms, custom SVG sparklines, Framer Motion and canvas-confetti for animations.
 - **Backend**: Node.js with Express, PostgreSQL (Neon-backed), Drizzle ORM, OpenID Connect via Replit Auth, express-session for session management.
-- **Dynamic Pricing Algorithm**: Share prices are calculated based on subscriber count, average views per video, engagement ratio, and upload consistency, with 24-hour price movement tracking.
+- **Economic Model**: 
+  - **Total Market Value**: $100 billion USD
+  - **Exchange Rate**: 1 ubit = $0.01 USD
+  - **Total Ubits in System**: 10 trillion ubits
+  - **Supply Distribution**: 50% (5 trillion) for new users, 50% (5 trillion) for rewards/growth
+  - **Starting Capital**: 1,000,000 ubits per user ($10,000 USD equivalent)
+  - **Maximum Supported Users**: 5 million users
+- **Dynamic Pricing Algorithm**: YouTuber stock prices are calculated based on real-world channel valuation:
+  1. Estimate annual revenue (ad revenue + sponsorships) using CPM, view counts, and engagement
+  2. Apply business valuation multiple (2-5x) based on subscriber count
+  3. Convert USD value to ubits (value / $0.01)
+  - Factors: subscriber count, average views per video, engagement ratio, upload consistency
+  - Prices update dynamically with 24-hour price movement tracking
 - **Achievement System**: Automatic unlocking based on user actions (e.g., First Trade, Diamond Hands, Login Streaks).
 - **Daily Bonus Mechanics**: Progressive daily Ubit bonuses based on login streaks, maxing at 500 Ubits.
 - **IPO System**: Comprehensive Initial Public Offering system for channels, offering early investor bonuses and discounted initial prices. It manages active, upcoming, and completed IPOs.

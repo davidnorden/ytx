@@ -172,17 +172,46 @@ export async function getChannelMetrics(channelId: string): Promise<PricingMetri
 }
 
 export function calculatePrice(metrics: PricingMetrics): number {
-  const basePrice = (metrics.subscriberCount / 1000000) * 100;
+  // New Economic Model based on real-world channel valuation
+  // 1 ubit = $0.01 USD
+  // price_ubits = Channel Value (USD) / 0.01
   
-  const engagementBonus = metrics.engagementRatio * 50;
+  // Step 1: Estimate annual revenue based on views and engagement
+  // Average CPM (Cost Per Mille) for YouTube: $2-$5, we'll use $3
+  const CPM = 3;
   
-  const viewsBonus = (metrics.avgViewsPerVideo / 1000000) * 10;
+  // Estimate monthly videos (based on upload consistency, max 30 per month)
+  const estimatedMonthlyVideos = Math.max(Math.min(metrics.uploadConsistency * 30, 30), 1);
   
-  const consistencyBonus = metrics.uploadConsistency * 20;
+  // Estimate monthly views
+  const monthlyViews = metrics.avgViewsPerVideo * estimatedMonthlyVideos;
   
-  const price = basePrice + engagementBonus + viewsBonus + consistencyBonus;
+  // Estimate ad revenue per year
+  const annualAdRevenue = (monthlyViews * 12 * CPM) / 1000;
   
-  return Math.max(Math.round(price * 100) / 100, 0.01);
+  // Step 2: Estimate sponsorship/brand deal revenue
+  // Typically 1-3x the ad revenue for successful channels
+  // Factor in engagement ratio - higher engagement = more sponsor value
+  // Engagement ratio is typically 0.01-0.05 (1-5%), multiply by 50 to get 0.5-2.5 bonus
+  const sponsorshipMultiplier = 1 + Math.min(metrics.engagementRatio * 50, 2);
+  const annualSponsorshipRevenue = annualAdRevenue * sponsorshipMultiplier;
+  
+  // Step 3: Total annual revenue
+  const totalAnnualRevenue = annualAdRevenue + annualSponsorshipRevenue;
+  
+  // Step 4: Apply business valuation multiple (2-5x annual revenue)
+  // Larger channels (more subscribers) get higher multiples
+  // Caps at 5x for mega-channels
+  const subscriberMultiplier = Math.min(2 + (metrics.subscriberCount / 50000000), 5);
+  
+  // Final channel valuation in USD
+  const channelValueUSD = totalAnnualRevenue * subscriberMultiplier;
+  
+  // Step 5: Convert to ubits (1 ubit = $0.01 USD)
+  const priceInUbits = channelValueUSD / 0.01;
+  
+  // Ensure minimum price of 100 ubits ($1 USD value)
+  return Math.max(Math.round(priceInUbits * 100) / 100, 100);
 }
 
 export async function updateChannelPrice(channelId: string): Promise<number> {
