@@ -41,6 +41,7 @@ I prefer simple language and clear explanations. I want iterative development, w
      - Example: Trading 10% of shares moves price by 5%
   3. **Final Price**: current_price = base_price × demand_multiplier
   - **Mean Reversion**: Multiplier gradually returns to 1.0 during daily updates (10% reversion per day)
+  - **Concurrency Safety**: Trading impact uses SELECT ... FOR UPDATE locking in PostgreSQL to prevent race conditions when multiple users trade the same YouTuber simultaneously. Demand multiplier updates are atomic and properly serialize concurrent trades.
   - Factors: subscriber count, average views per video, engagement ratio (1-5%), upload consistency
   - Prices update automatically every 24 hours
   - Historical data: 180 days (6 months) of price history tracked per YouTuber
