@@ -7,78 +7,69 @@ import { POPULAR_CHANNELS } from "./popularChannels";
 const SEED_CHANNELS = POPULAR_CHANNELS;
 
 const SEED_ACHIEVEMENTS = [
-  {
-    id: "first_trade",
-    name: "First Steps",
-    description: "Execute your first trade",
-    icon: "Award",
-    category: "trading",
-    requirement: 1,
-    rarity: "common",
-  },
-  {
-    id: "10_trades",
-    name: "Active Trader",
-    description: "Complete 10 trades",
-    icon: "Trophy",
-    category: "trading",
-    requirement: 10,
-    rarity: "rare",
-  },
-  {
-    id: "50_trades",
-    name: "Market Veteran",
-    description: "Execute 50 successful trades",
-    icon: "Star",
-    category: "trading",
-    requirement: 50,
-    rarity: "epic",
-  },
-  {
-    id: "diamond_hands",
-    name: "Diamond Hands",
-    description: "Hold a position for 6+ months",
-    icon: "Sparkles",
-    category: "portfolio",
-    requirement: 1,
-    rarity: "legendary",
-  },
-  {
-    id: "early_bird",
-    name: "Early Bird",
-    description: "Invest in 5 different YouTubers",
-    icon: "Trophy",
-    category: "portfolio",
-    requirement: 5,
-    rarity: "rare",
-  },
-  {
-    id: "diversified",
-    name: "Diversified Portfolio",
-    description: "Own shares in 10 different creators",
-    icon: "Star",
-    category: "portfolio",
-    requirement: 10,
-    rarity: "epic",
-  },
-  {
-    id: "week_streak",
-    name: "Weekly Warrior",
-    description: "Claim daily bonus for 7 days in a row",
-    icon: "Award",
-    category: "social",
-    requirement: 7,
-    rarity: "rare",
-  },
-  {
-    id: "month_streak",
-    name: "Monthly Master",
-    description: "Maintain 30-day login streak",
-    icon: "Sparkles",
-    category: "social",
-    requirement: 30,
-    rarity: "legendary",
-  },
+  // Trading Activity Badges (1-10)
+  { id: "first_trade", name: "First Steps", description: "Execute your first trade", icon: "Award", category: "trading", requirement: 1, rarity: "common", ubitReward: 500 },
+  { id: "day_trader", name: "Day Trader", description: "Make 5+ trades in a single day", icon: "Zap", category: "trading", requirement: 5, rarity: "rare", ubitReward: 2500 },
+  { id: "power_hour", name: "Power Hour", description: "Complete 3 trades within 60 minutes", icon: "Clock", category: "trading", requirement: 3, rarity: "rare", ubitReward: 2000 },
+  { id: "diversification_master", name: "Diversification Master", description: "Own shares in 10+ different YouTubers simultaneously", icon: "Network", category: "portfolio", requirement: 10, rarity: "epic", ubitReward: 5000 },
+  { id: "big_spender", name: "Big Spender", description: "Make a single trade worth 100,000+ ubits", icon: "DollarSign", category: "trading", requirement: 100000, rarity: "epic", ubitReward: 7500 },
+  { id: "penny_pincher", name: "Penny Pincher", description: "Successfully profit from a YouTuber priced under 100 ubits", icon: "TrendingUp", category: "trading", requirement: 1, rarity: "common", ubitReward: 1000 },
+  { id: "10_trades", name: "Active Trader", description: "Complete 10 trades", icon: "Trophy", category: "trading", requirement: 10, rarity: "rare", ubitReward: 2000 },
+  { id: "50_trades", name: "Market Veteran", description: "Execute 50 successful trades", icon: "Star", category: "trading", requirement: 50, rarity: "epic", ubitReward: 6000 },
+  { id: "speed_demon", name: "Speed Demon", description: "Complete 10 trades in under 10 minutes", icon: "Rocket", category: "trading", requirement: 10, rarity: "epic", ubitReward: 7000 },
+  { id: "market_maker", name: "Market Maker", description: "Have open positions in 20+ different YouTubers", icon: "Briefcase", category: "portfolio", requirement: 20, rarity: "legendary", ubitReward: 12000 },
+
+  // Investment Performance (11-20)
+  { id: "diamond_hands", name: "Diamond Hands", description: "Hold a position for 30+ days without selling", icon: "Gem", category: "portfolio", requirement: 30, rarity: "legendary", ubitReward: 15000 },
+  { id: "first_blood", name: "First Blood", description: "Make your first profitable trade", icon: "Target", category: "trading", requirement: 1, rarity: "common", ubitReward: 750 },
+  { id: "the_oracle", name: "The Oracle", description: "Buy a YouTuber whose price increases 50%+ within 7 days", icon: "Eye", category: "trading", requirement: 1, rarity: "epic", ubitReward: 6500 },
+  { id: "contrarian", name: "Contrarian", description: "Profit from a YouTuber with demand multiplier < 0.7x", icon: "TrendingDown", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3000 },
+  { id: "market_timing", name: "Market Timing", description: "Sell at peak price (within top 5% of YouTuber's all-time high)", icon: "ChartLine", category: "trading", requirement: 1, rarity: "epic", ubitReward: 5500 },
+  { id: "portfolio_king", name: "Portfolio King", description: "Reach a total portfolio value of 10 million ubits", icon: "Crown", category: "portfolio", requirement: 10000000, rarity: "legendary", ubitReward: 20000 },
+  { id: "millionaire", name: "Millionaire", description: "Reach 1 million ubits in total profit", icon: "Coins", category: "portfolio", requirement: 1000000, rarity: "legendary", ubitReward: 10000 },
+  { id: "the_comeback", name: "The Comeback", description: "Recover from a 50%+ portfolio loss to break even", icon: "Activity", category: "portfolio", requirement: 1, rarity: "epic", ubitReward: 8000 },
+  { id: "risk_taker", name: "Risk Taker", description: "Lose 100,000+ ubits in a single trade", icon: "AlertTriangle", category: "trading", requirement: 100000, rarity: "rare", ubitReward: 1500 },
+  { id: "steady_gains", name: "Steady Gains", description: "Achieve 7 consecutive profitable days", icon: "BarChart", category: "portfolio", requirement: 7, rarity: "epic", ubitReward: 7000 },
+
+  // Category Mastery (21-25)
+  { id: "gaming_guru", name: "Gaming Guru", description: "Own 5+ gaming YouTubers simultaneously", icon: "Gamepad2", category: "portfolio", requirement: 5, rarity: "rare", ubitReward: 2500 },
+  { id: "tech_titan", name: "Tech Titan", description: "Own 5+ tech YouTubers simultaneously", icon: "Cpu", category: "portfolio", requirement: 5, rarity: "rare", ubitReward: 2500 },
+  { id: "music_mogul", name: "Music Mogul", description: "Own 5+ music YouTubers simultaneously", icon: "Music", category: "portfolio", requirement: 5, rarity: "rare", ubitReward: 2500 },
+  { id: "fitness_fanatic", name: "Fitness Fanatic", description: "Own 5+ fitness YouTubers simultaneously", icon: "Dumbbell", category: "portfolio", requirement: 5, rarity: "rare", ubitReward: 2500 },
+  { id: "comedy_collector", name: "Comedy Collector", description: "Own 5+ comedy/entertainment YouTubers simultaneously", icon: "Laugh", category: "portfolio", requirement: 5, rarity: "rare", ubitReward: 2500 },
+
+  // Precision & Timing (26-30)
+  { id: "bottom_fisher", name: "Bottom Fisher", description: "Buy when demand multiplier is below 0.6x and profit", icon: "Anchor", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3000 },
+  { id: "peak_seller", name: "Peak Seller", description: "Sell when demand multiplier is above 1.8x and profit", icon: "MountainSnow", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3000 },
+  { id: "perfect_timing", name: "Perfect Timing", description: "Buy and sell the same YouTuber for 30%+ gain", icon: "Timer", category: "trading", requirement: 1, rarity: "epic", ubitReward: 6000 },
+  { id: "ipo_flipper", name: "IPO Flipper", description: "Sell IPO shares within 24 hours for 25%+ profit", icon: "TrendingUp", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3500 },
+  { id: "patient_investor", name: "Patient Investor", description: "Hold a position for 90+ days", icon: "Hourglass", category: "portfolio", requirement: 90, rarity: "legendary", ubitReward: 18000 },
+
+  // Special Achievements (31-35)
+  { id: "night_owl", name: "Night Owl", description: "Make a trade between midnight and 5 AM", icon: "Moon", category: "special", requirement: 1, rarity: "common", ubitReward: 800 },
+  { id: "early_bird_special", name: "Early Bird", description: "Make a trade between 5 AM and 8 AM", icon: "Sunrise", category: "special", requirement: 1, rarity: "common", ubitReward: 800 },
+  { id: "portfolio_balancer", name: "Portfolio Balancer", description: "Have equal investments (within 10%) across 5+ YouTubers", icon: "Scale", category: "portfolio", requirement: 5, rarity: "rare", ubitReward: 2800 },
+  { id: "the_influencer", name: "The Influencer", description: "Own shares in a YouTuber with 10M+ subscribers", icon: "Users", category: "portfolio", requirement: 1, rarity: "rare", ubitReward: 2200 },
+  { id: "small_cap_specialist", name: "Small Cap Specialist", description: "Own shares in 5+ YouTubers with under 1M subscribers", icon: "Sparkles", category: "portfolio", requirement: 5, rarity: "rare", ubitReward: 2600 },
+
+  // Streak & Consistency (36-45)
+  { id: "week_streak", name: "Week Warrior", description: "Log in 7 days in a row", icon: "Calendar", category: "streak", requirement: 7, rarity: "rare", ubitReward: 2000 },
+  { id: "month_streak", name: "Monthly Master", description: "Maintain 30-day login streak", icon: "CalendarCheck", category: "streak", requirement: 30, rarity: "legendary", ubitReward: 10000 },
+  { id: "trade_aholic", name: "Trade-a-holic", description: "Make at least 3 trades per day for 14 consecutive days", icon: "Repeat", category: "streak", requirement: 14, rarity: "epic", ubitReward: 8000 },
+  { id: "the_grinder", name: "The Grinder", description: "Complete 100 total trades", icon: "Award", category: "trading", requirement: 100, rarity: "epic", ubitReward: 9000 },
+  { id: "the_professional", name: "The Professional", description: "Complete 500 total trades", icon: "Briefcase", category: "trading", requirement: 500, rarity: "legendary", ubitReward: 25000 },
+  { id: "perfect_week", name: "Perfect Week", description: "Profit every single day for 7 consecutive days", icon: "CheckCheck", category: "portfolio", requirement: 7, rarity: "legendary", ubitReward: 12000 },
+  { id: "unstoppable", name: "Unstoppable", description: "Log in for 365 consecutive days", icon: "Flame", category: "streak", requirement: 365, rarity: "legendary", ubitReward: 50000 },
+  { id: "century_club", name: "Century Club", description: "Log in 100 days in a row", icon: "Trophy", category: "streak", requirement: 100, rarity: "legendary", ubitReward: 15000 },
+  { id: "consistency_champion", name: "Consistency Champion", description: "Check portfolio 5 days in a row", icon: "BarChart3", category: "streak", requirement: 5, rarity: "common", ubitReward: 600 },
+  { id: "daily_trader", name: "Daily Trader", description: "Make at least 1 trade per day for 7 consecutive days", icon: "CalendarDays", category: "streak", requirement: 7, rarity: "rare", ubitReward: 3000 },
+
+  // Social & Discovery (46-50)
+  { id: "early_adopter", name: "Early Adopter", description: "Be among the first 100 investors in an IPO", icon: "Rocket", category: "social", requirement: 1, rarity: "rare", ubitReward: 2800 },
+  { id: "trendsetter", name: "Trendsetter", description: "Buy a YouTuber before they trend (get fire/lightning indicator)", icon: "TrendingUp", category: "social", requirement: 1, rarity: "epic", ubitReward: 5000 },
+  { id: "category_connoisseur", name: "Category Connoisseur", description: "Own shares from all 10+ different categories", icon: "Grid3x3", category: "portfolio", requirement: 10, rarity: "epic", ubitReward: 7500 },
+  { id: "whale_watcher", name: "Whale Watcher", description: "Own 1% or more of a single YouTuber's total shares", icon: "Fish", category: "portfolio", requirement: 1, rarity: "legendary", ubitReward: 20000 },
+  { id: "the_collector", name: "The Collector", description: "Unlock 25+ different achievement badges", icon: "Star", category: "social", requirement: 25, rarity: "legendary", ubitReward: 30000 },
 ];
 
 function generatePriceHistory(currentPrice: number, days: number): { timestamp: number; price: number }[] {

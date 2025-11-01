@@ -164,9 +164,10 @@ export const achievements = pgTable("achievements", {
   name: varchar("name").notNull(),
   description: text("description").notNull(),
   icon: varchar("icon").notNull(), // lucide icon name
-  category: varchar("category").notNull(), // "trading", "portfolio", "social"
+  category: varchar("category").notNull(), // "trading", "portfolio", "social", "streak", "special"
   requirement: integer("requirement").notNull(),
   rarity: varchar("rarity").notNull(), // "common", "rare", "epic", "legendary"
+  ubitReward: integer("ubit_reward").notNull().default(0), // Ubit bonus for unlocking
 });
 
 export type Achievement = typeof achievements.$inferSelect;
