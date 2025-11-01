@@ -4,6 +4,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { updateAllPrices } from "./priceUpdateJob";
+import { checkAndUnlockAchievements } from "./achievementService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -91,9 +92,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Update trade count
         await storage.incrementTradeCount(userId);
 
-        // Check for achievements
-        await checkAndUnlockAchievements(userId);
-
       } else if (type === "sell") {
         // Check if user has enough shares
         const holding = await storage.getHolding(userId, youtuberId);
@@ -119,9 +117,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Update trade count
         await storage.incrementTradeCount(userId);
-
-        // Check for achievements
-        await checkAndUnlockAchievements(userId);
       }
 
       // Apply trading impact to demand multiplier atomically
@@ -129,7 +124,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const sharesTraded = type === "buy" ? shares : -shares;
       await storage.applyTradingImpact(youtuberId, sharesTraded, youtuber.totalShares);
 
-      res.json({ message: "Trade successful" });
+      // Check for achievements after trade
+      const achievementResult = await checkAndUnlockAchievements(userId, 'trade');
+
+      res.json({ 
+        message: "Trade successful",
+        achievements: achievementResult.unlocked.length > 0 ? {
+          newAchievements: achievementResult.unlocked,
+          ubitsEarned: achievementResult.ubitsEarned
+        } : undefined
+      });
     } catch (error) {
       console.error("Error executing trade:", error);
       res.status(500).json({ message: "Failed to execute trade" });
@@ -210,7 +214,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateUserUbits(userId, user.ubits + bonusAmount);
       await storage.updateDailyBonus(userId, newStreak);
 
-      res.json({ bonusAmount, newStreak });
+      // Check for streak-based achievements
+      const achievementResult = await checkAndUnlockAchievements(userId, 'login');
+
+      res.json({ 
+        bonusAmount, 
+        newStreak,
+        achievements: achievementResult.unlocked.length > 0 ? {
+          newAchievements: achievementResult.unlocked,
+          ubitsEarned: achievementResult.ubitsEarned
+        } : undefined
+      });
     } catch (error) {
       console.error("Error claiming daily bonus:", error);
       res.status(500).json({ message: "Failed to claim daily bonus" });
