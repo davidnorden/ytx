@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { updateAllPrices } from "./priceUpdateJob";
 import { checkAndUnlockAchievements } from "./achievementService";
+import { getAchievementImagery } from "./achievementImageService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -278,6 +279,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching achievements:", error);
       res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
+  // Get achievement imagery
+  app.get("/api/achievements/:id/imagery", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const achievementId = req.params.id;
+      
+      const achievement = await storage.getAchievement(achievementId);
+      if (!achievement) {
+        return res.status(404).json({ message: "Achievement not found" });
+      }
+
+      const imagery = await getAchievementImagery(achievement, userId);
+      res.json(imagery);
+    } catch (error) {
+      console.error("Error fetching achievement imagery:", error);
+      res.status(500).json({ message: "Failed to fetch achievement imagery" });
     }
   });
 

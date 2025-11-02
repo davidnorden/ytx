@@ -55,6 +55,7 @@ export interface IStorage {
   
   // Achievement operations
   getAllAchievements(): Promise<Achievement[]>;
+  getAchievement(achievementId: string): Promise<Achievement | undefined>;
   getUserAchievements(userId: string): Promise<(UserAchievement & { achievement: Achievement })[]>;
   unlockAchievement(userId: string, achievementId: string): Promise<void>;
   
@@ -343,6 +344,11 @@ export class DatabaseStorage implements IStorage {
   // Achievement operations
   async getAllAchievements(): Promise<Achievement[]> {
     return await db.select().from(achievements);
+  }
+
+  async getAchievement(achievementId: string): Promise<Achievement | undefined> {
+    const result = await db.select().from(achievements).where(eq(achievements.id, achievementId)).limit(1);
+    return result[0];
   }
 
   async getUserAchievements(userId: string): Promise<(UserAchievement & { achievement: Achievement })[]> {
