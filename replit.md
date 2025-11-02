@@ -54,13 +54,21 @@ I prefer simple language and clear explanations. I want iterative development, w
 - **YouTuber Trading**: Dynamic pricing, real-time data, search/filter, buy/sell interface.
 - **Portfolio Management**: Holdings dashboard, transaction history, portfolio analytics, performance tracking.
 - **Social Features**: Global leaderboard, achievement system with rarity tiers.
-- **Admin**: Manual price update trigger.
+- **Admin Dashboard**: Comprehensive admin panel (`/admin`) with:
+  - System statistics (total users, YouTubers, transactions, achievements)
+  - Manual price recalculation trigger
+  - Complete achievements list with rewards display and rarity color coding
+  - Security: Early return guard, query gating, and useEffect redirect for unauthorized users
+  - Access restricted to users with `is_admin = true`
 
 ### System Design Choices
 - **Shared Schema**: TypeScript types and Drizzle schemas shared between frontend and backend for type safety.
 - **Database Schema**: Includes tables for `users`, `youtubers`, `portfolio_holdings`, `transactions`, `achievements`, `user_achievements`, `ipos`, `ipo_participations`, and `sessions`.
 - **Project Structure**: Organized into `client/`, `server/`, and `shared/` directories, with clear separation for components, pages, hooks, utilities, database, storage, routes, and authentication logic.
-- **API Endpoints**: Comprehensive set of RESTful endpoints for authentication, YouTubers, portfolio, transactions, social features, and IPOs.
+- **API Endpoints**: Comprehensive set of RESTful endpoints for authentication, YouTubers, portfolio, transactions, social features, IPOs, and admin operations.
+- **Concurrency Safety**:
+  - **upsertUser**: Uses atomic INSERT ... ON CONFLICT (users.id) to prevent race conditions during concurrent logins
+  - **Trading**: Uses SELECT ... FOR UPDATE locking in PostgreSQL to serialize concurrent trades on the same YouTuber
 
 ## External Dependencies
 - **Authentication**: Replit Auth (OpenID Connect)
