@@ -3,6 +3,21 @@ import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 import { Award, Sparkles, Trophy, Star } from "lucide-react";
 import type { Achievement } from "@shared/schema";
+import { useQuery } from "@tanstack/react-query";
+
+interface AchievementImagery {
+  strategy: string;
+  images: {
+    url: string;
+    channelName?: string;
+    videoTitle?: string;
+  }[];
+  heroImage?: {
+    url: string;
+    channelName?: string;
+    videoTitle?: string;
+  };
+}
 
 interface AchievementUnlockModalProps {
   achievement: Achievement | null;
@@ -55,6 +70,12 @@ export function AchievementUnlockModal({ achievement, isOpen, onClose }: Achieve
   const config = rarityConfig[achievement.rarity as keyof typeof rarityConfig] || rarityConfig.common;
   const IconComponent = config.icon;
 
+  // Fetch achievement imagery based on visual strategy
+  const { data: imagery } = useQuery<AchievementImagery>({
+    queryKey: [`/api/achievements/${achievement.id}/imagery`],
+    enabled: isOpen && !!achievement,
+  });
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent 
@@ -70,8 +91,44 @@ export function AchievementUnlockModal({ achievement, isOpen, onClose }: Achieve
               transition={{ type: "spring", duration: 0.5 }}
               className="relative"
             >
-              {/* Background Pattern */}
-              <div className={`absolute inset-0 ${config.bg} opacity-50`} />
+              {/* YouTube Imagery Background */}
+              {imagery?.heroImage && (
+                <div className="absolute inset-0 overflow-hidden">
+                  <img 
+                    src={imagery.heroImage.url} 
+                    alt={imagery.heroImage.videoTitle || "Background"}
+                    className="w-full h-full object-cover blur-sm scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-b from-background/95 via-background/90 to-background/95" />
+                </div>
+              )}
+
+              {/* Collage Background (category/specific/dynamic strategies) */}
+              {imagery && imagery.images.length > 0 && !imagery.heroImage && (
+                <div className="absolute inset-0 overflow-hidden">
+                  <div className="grid grid-cols-3 grid-rows-2 w-full h-full opacity-20 blur-sm">
+                    {imagery.images.slice(0, 6).map((img, idx) => (
+                      <motion.div
+                        key={idx}
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: idx * 0.1 }}
+                        className="relative overflow-hidden"
+                      >
+                        <img 
+                          src={img.url} 
+                          alt={img.channelName || "YouTube thumbnail"}
+                          className="w-full h-full object-cover"
+                        />
+                      </motion.div>
+                    ))}
+                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-b from-background/95 via-background/85 to-background/95" />
+                </div>
+              )}
+              
+              {/* Background Pattern (fallback if no imagery) */}
+              <div className={`absolute inset-0 ${config.bg} ${imagery ? 'opacity-30' : 'opacity-50'}`} />
               
               {/* Animated Stars Background */}
               <div className="absolute inset-0 overflow-hidden pointer-events-none">
