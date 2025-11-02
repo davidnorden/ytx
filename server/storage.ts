@@ -68,6 +68,9 @@ export interface IStorage {
   participateInIpo(participation: InsertIpoParticipation): Promise<void>;
   getUserIpoParticipations(userId: string): Promise<(IpoParticipation & { ipo: Ipo & { youtuber: Youtuber } })[]>;
   updateIpoStatus(id: string, status: string, sharesSold: number): Promise<void>;
+  
+  // Account reset operations
+  resetUserAccount(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -437,6 +440,35 @@ export class DatabaseStorage implements IStorage {
       .update(ipos)
       .set({ status, sharesSold, updatedAt: new Date() })
       .where(eq(ipos.id, id));
+  }
+
+  // Account reset operations
+  async resetUserAccount(userId: string): Promise<void> {
+    const STARTING_CAPITAL = 1000000;
+    
+    // Delete all portfolio holdings
+    await db.delete(portfolioHoldings).where(eq(portfolioHoldings.userId, userId));
+    
+    // Delete all transactions
+    await db.delete(transactions).where(eq(transactions.userId, userId));
+    
+    // Delete all user achievements
+    await db.delete(userAchievements).where(eq(userAchievements.userId, userId));
+    
+    // Delete IPO participations
+    await db.delete(ipoParticipations).where(eq(ipoParticipations.userId, userId));
+    
+    // Reset user stats to initial values
+    await db
+      .update(users)
+      .set({
+        ubits: STARTING_CAPITAL,
+        totalTradesCount: 0,
+        dailyBonusStreak: 0,
+        lastDailyBonus: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
   }
 }
 

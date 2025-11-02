@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,8 +8,21 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PortfolioSummary } from "@/components/PortfolioSummary";
 import { DailyBonusModal } from "@/components/DailyBonusModal";
-import { TrendingUp, TrendingDown, LogOut, Trophy, Search } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { TrendingUp, TrendingDown, LogOut, Trophy, Search, RefreshCw, AlertTriangle } from "lucide-react";
 import { Link } from "wouter";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { User, Youtuber, PortfolioHolding, Transaction } from "@shared/schema";
 
 interface HoldingWithYoutuber extends PortfolioHolding {
@@ -19,6 +32,7 @@ interface HoldingWithYoutuber extends PortfolioHolding {
 export default function Home() {
   const { user, isLoading: authLoading } = useAuth();
   const [showDailyBonus, setShowDailyBonus] = useState(false);
+  const { toast } = useToast();
 
   const { data: holdings = [], isLoading: holdingsLoading } = useQuery<HoldingWithYoutuber[]>({
     queryKey: ["/api/portfolio"],
@@ -28,6 +42,31 @@ export default function Home() {
   const { data: transactions = [], isLoading: transactionsLoading } = useQuery<(Transaction & { youtuber: Youtuber })[]>({
     queryKey: ["/api/transactions"],
     enabled: !!user,
+  });
+
+  const resetAccountMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest<{ message: string }>("/api/user/reset", "POST");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/portfolio"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/youtubers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/achievements"] });
+      
+      toast({
+        title: "Account Reset Successful",
+        description: "Your account has been reset to starting values. All YouTuber prices have been recalculated.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Reset Failed",
+        description: error.message || "Failed to reset account. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   // Check if daily bonus is available
@@ -249,6 +288,73 @@ export default function Home() {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Account Settings - Danger Zone */}
+        <div className="space-y-4 mt-12 pt-8 border-t">
+          <h2 className="text-2xl font-bold font-accent text-destructive">Danger Zone</h2>
+          <Card className="border-destructive/50 bg-destructive/5">
+            <div className="p-6 space-y-4">
+              <div className="flex items-start gap-4">
+                <AlertTriangle className="h-6 w-6 text-destructive shrink-0 mt-1" />
+                <div className="flex-1">
+                  <h3 className="font-semibold text-lg mb-2">Reset Account</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Reset your account to starting values (1,000,000 Ubits). This will clear all your holdings, transactions, and achievements. 
+                    All YouTuber stock prices will be recalculated with the latest algorithm.
+                  </p>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button 
+                        variant="destructive" 
+                        disabled={resetAccountMutation.isPending}
+                        data-testid="button-reset-account"
+                      >
+                        {resetAccountMutation.isPending ? (
+                          <>
+                            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                            Resetting...
+                          </>
+                        ) : (
+                          <>
+                            <RefreshCw className="mr-2 h-4 w-4" />
+                            Reset Account
+                          </>
+                        )}
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This action will permanently delete all your:
+                          <ul className="list-disc list-inside mt-2 space-y-1">
+                            <li>Portfolio holdings</li>
+                            <li>Transaction history</li>
+                            <li>Unlocked achievements</li>
+                            <li>IPO participations</li>
+                          </ul>
+                          <p className="mt-3 font-semibold">
+                            Your account will be reset to 1,000,000 Ubits and all YouTuber prices will be recalculated.
+                          </p>
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel data-testid="button-cancel-reset">Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => resetAccountMutation.mutate()}
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          data-testid="button-confirm-reset"
+                        >
+                          Yes, Reset My Account
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </div>
+            </div>
+          </Card>
         </div>
       </main>
 

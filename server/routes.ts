@@ -390,6 +390,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Account reset route
+  app.post("/api/user/reset", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      console.log(`Account reset requested by user: ${user.email}`);
+      
+      // Reset the user's account
+      await storage.resetUserAccount(userId);
+      
+      // Trigger price recalculation to apply new algorithm
+      console.log("Triggering price recalculation with updated algorithm...");
+      await updateAllPrices();
+      
+      res.json({ message: "Account reset successful. All YouTuber prices have been recalculated with the updated algorithm." });
+    } catch (error) {
+      console.error("Error resetting account:", error);
+      res.status(500).json({ message: "Failed to reset account" });
+    }
+  });
+
   // Admin route to trigger price updates manually (protected, admin-only)
   app.post("/api/admin/update-prices", isAuthenticated, async (req: any, res) => {
     try {
