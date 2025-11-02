@@ -424,27 +424,3 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   return httpServer;
 }
-
-// Helper function to check and unlock achievements
-async function checkAndUnlockAchievements(userId: string) {
-  const user = await storage.getUser(userId);
-  if (!user) return;
-
-  const transactions = await storage.getUserTransactions(userId);
-  const holdings = await storage.getUserHoldings(userId);
-
-  // First trade
-  if (transactions.length === 1) {
-    await storage.unlockAchievement(userId, "first_trade");
-  }
-
-  // 10 trades
-  if (transactions.length === 10) {
-    await storage.unlockAchievement(userId, "10_trades");
-  }
-
-  // Early bird (invested in 5 YouTubers)
-  if (holdings.length >= 5) {
-    await storage.unlockAchievement(userId, "early_bird");
-  }
-}

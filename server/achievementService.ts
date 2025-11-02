@@ -182,9 +182,85 @@ export async function checkAndUnlockAchievements(
         shouldUnlock = existingIds.size >= 25;
         break;
 
-      // Add more achievement checks as needed
+      // More Trading Achievements
+      case 'penny_pincher':
+        shouldUnlock = await checkPennyPincher(userId);
+        break;
+
+      case 'the_oracle':
+        shouldUnlock = await checkOracle(userId);
+        break;
+
+      case 'contrarian':
+        shouldUnlock = await checkContrarian(userId);
+        break;
+
+      case 'market_timing':
+        shouldUnlock = await checkMarketTiming(userId);
+        break;
+
+      case 'millionaire':
+        shouldUnlock = await checkMillionaire(userId);
+        break;
+
+      case 'the_comeback':
+        shouldUnlock = await checkComeback(userId);
+        break;
+
+      case 'risk_taker':
+        shouldUnlock = await checkRiskTaker(userId);
+        break;
+
+      case 'steady_gains':
+        shouldUnlock = await checkSteadyGains(userId);
+        break;
+
+      case 'bottom_fisher':
+        shouldUnlock = await checkBottomFisher(userId);
+        break;
+
+      case 'peak_seller':
+        shouldUnlock = await checkPeakSeller(userId);
+        break;
+
+      case 'perfect_timing':
+        shouldUnlock = await checkPerfectTiming(userId);
+        break;
+
+      case 'patient_investor':
+        shouldUnlock = await checkPatientInvestor(userId);
+        break;
+
+      case 'portfolio_balancer':
+        shouldUnlock = await checkPortfolioBalancer(userHoldings);
+        break;
+
+      case 'trade_aholic':
+        shouldUnlock = await checkTradeAholic(userId);
+        break;
+
+      case 'perfect_week':
+        shouldUnlock = await checkPerfectWeek(userId);
+        break;
+
+      case 'daily_trader':
+        shouldUnlock = await checkDailyTrader(userId);
+        break;
+
+      case 'consistency_champion':
+        shouldUnlock = await checkConsistencyChampion(userId);
+        break;
+
+      case 'early_adopter':
+        shouldUnlock = await checkEarlyAdopter(userId);
+        break;
+
+      case 'trendsetter':
+        shouldUnlock = await checkTrendsetter(userId);
+        break;
+
+      // Default case - achievement not found or not implemented
       default:
-        // For achievements not yet implemented, skip
         continue;
     }
 
@@ -302,35 +378,659 @@ async function checkEarlyBird(userId: string): Promise<boolean> {
 }
 
 async function checkFirstProfit(userId: string): Promise<boolean> {
-  // Check if user has any profitable trade
+  // Check if user has made any profitable sell (realized gain)
+  // Use cost-basis accounting to track actual profit
   const userTrades = await db
     .select()
     .from(transactions)
-    .where(eq(transactions.userId, userId));
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
 
-  // Group by YouTuber to calculate profit/loss
-  const tradesByYoutuber = new Map<string, typeof userTrades>();
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
+
   for (const trade of userTrades) {
-    if (!tradesByYoutuber.has(trade.youtuberId)) {
-      tradesByYoutuber.set(trade.youtuberId, []);
-    }
-    tradesByYoutuber.get(trade.youtuberId)!.push(trade);
-  }
-
-  // Check each YouTuber for profit
-  for (const [, trades] of Array.from(tradesByYoutuber.entries())) {
-    let totalCost = 0;
-    let totalRevenue = 0;
-
-    for (const trade of trades) {
-      if (trade.type === 'buy') {
-        totalCost += trade.totalAmount;
-      } else {
-        totalRevenue += trade.totalAmount;
+    const ytId = trade.youtuberId;
+    
+    if (trade.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
+      const totalCost = (current.avgCost * current.shares) + trade.totalAmount;
+      const totalShares = current.shares + trade.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+      });
+    } else if (trade.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0) {
+        const costBasis = current.avgCost * trade.shares;
+        const saleProceeds = trade.totalAmount;
+        const realizedGain = saleProceeds - costBasis;
+        
+        if (realizedGain > 0) return true;  // Found a profitable trade!
+        
+        // Update holdings after sell
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: current.shares - trade.shares,
+        });
       }
     }
+  }
 
-    if (totalRevenue > totalCost) return true;
+  return false;
+}
+
+// Additional helper functions for all achievements
+
+async function checkPennyPincher(userId: string): Promise<boolean> {
+  // Profit from a YouTuber priced under 100 ubits (cost-basis accounting)
+  const userTrades = await db
+    .select({
+      transaction: transactions,
+      youtuber: youtubers,
+    })
+    .from(transactions)
+    .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
+
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number, hadLowPrice: boolean }>();
+
+  for (const trade of userTrades) {
+    const ytId = trade.transaction.youtuberId;
+    
+    if (trade.transaction.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0, hadLowPrice: false };
+      const totalCost = (current.avgCost * current.shares) + trade.transaction.totalAmount;
+      const totalShares = current.shares + trade.transaction.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+        hadLowPrice: current.hadLowPrice || trade.transaction.pricePerShare < 100,
+      });
+    } else if (trade.transaction.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0 && current.hadLowPrice) {
+        const costBasis = current.avgCost * trade.transaction.shares;
+        const saleProceeds = trade.transaction.totalAmount;
+        const realizedGain = saleProceeds - costBasis;
+        
+        if (realizedGain > 0) return true;
+        
+        const remainingShares = current.shares - trade.transaction.shares;
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: remainingShares,
+          hadLowPrice: remainingShares > 0 ? current.hadLowPrice : false, // Clear flag when position closed
+        });
+      }
+    }
+  }
+
+  return false;
+}
+
+async function checkOracle(userId: string): Promise<boolean> {
+  // Buy a YouTuber whose price increases 50%+ within 7 days
+  const recentBuys = await db
+    .select()
+    .from(transactions)
+    .where(and(
+      eq(transactions.userId, userId),
+      eq(transactions.type, 'buy')
+    ))
+    .orderBy(desc(transactions.createdAt))
+    .limit(50);
+
+  for (const buy of recentBuys) {
+    const daysSince = (Date.now() - new Date(buy.createdAt!).getTime()) / (1000 * 60 * 60 * 24);
+    if (daysSince > 7) continue;
+
+    const youtuber = await db
+      .select()
+      .from(youtubers)
+      .where(eq(youtubers.id, buy.youtuberId))
+      .limit(1);
+
+    if (youtuber.length && youtuber[0].currentPrice >= buy.pricePerShare * 1.5) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+async function checkContrarian(userId: string): Promise<boolean> {
+  // Profit from a YouTuber with demand multiplier < 0.7x (cost-basis accounting)
+  const userTrades = await db
+    .select({
+      transaction: transactions,
+      youtuber: youtubers,
+    })
+    .from(transactions)
+    .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
+
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number, hadLowDemand: boolean }>();
+
+  for (const trade of userTrades) {
+    const ytId = trade.transaction.youtuberId;
+    
+    if (trade.transaction.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0, hadLowDemand: false };
+      const totalCost = (current.avgCost * current.shares) + trade.transaction.totalAmount;
+      const totalShares = current.shares + trade.transaction.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+        hadLowDemand: current.hadLowDemand || (trade.youtuber?.demandMultiplier || 1.0) < 0.7,
+      });
+    } else if (trade.transaction.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0 && current.hadLowDemand) {
+        const costBasis = current.avgCost * trade.transaction.shares;
+        const saleProceeds = trade.transaction.totalAmount;
+        const realizedGain = saleProceeds - costBasis;
+        
+        if (realizedGain > 0) return true;
+        
+        const remainingShares = current.shares - trade.transaction.shares;
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: remainingShares,
+          hadLowDemand: remainingShares > 0 ? current.hadLowDemand : false, // Clear flag when position closed
+        });
+      }
+    }
+  }
+
+  return false;
+}
+
+async function checkMarketTiming(userId: string): Promise<boolean> {
+  // Sell at peak price (within top 5% of YouTuber's all-time high)
+  const sells = await db
+    .select({
+      transaction: transactions,
+      youtuber: youtubers,
+    })
+    .from(transactions)
+    .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
+    .where(and(
+      eq(transactions.userId, userId),
+      eq(transactions.type, 'sell')
+    ));
+
+  for (const sell of sells) {
+    if (!sell.youtuber) continue;
+    const priceHistory = sell.youtuber.priceHistory as { price: number }[];
+    if (!priceHistory || priceHistory.length === 0) continue;
+
+    const maxPrice = Math.max(...priceHistory.map(p => p.price));
+    const sellPrice = sell.transaction.pricePerShare;
+
+    if (sellPrice >= maxPrice * 0.95) return true;
+  }
+
+  return false;
+}
+
+async function checkMillionaire(userId: string): Promise<boolean> {
+  // Calculate total realized profit from all trades (cost-basis accounting)
+  const userTrades = await db
+    .select()
+    .from(transactions)
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
+
+  let totalRealizedProfit = 0;
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
+
+  for (const trade of userTrades) {
+    const ytId = trade.youtuberId;
+    
+    if (trade.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
+      const totalCost = (current.avgCost * current.shares) + trade.totalAmount;
+      const totalShares = current.shares + trade.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+      });
+    } else if (trade.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0) {
+        const costBasis = current.avgCost * trade.shares;
+        const saleProceeds = trade.totalAmount;
+        const realizedGain = saleProceeds - costBasis;
+        
+        totalRealizedProfit += realizedGain;
+        
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: current.shares - trade.shares,
+        });
+      }
+    }
+  }
+
+  return totalRealizedProfit >= 1000000;
+}
+
+async function checkRiskTaker(userId: string): Promise<boolean> {
+  // Check if user made a single sell trade that resulted in 100k+ realized loss
+  // Compare sell price to average purchase price
+  const userTrades = await db
+    .select()
+    .from(transactions)
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
+
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
+
+  for (const trade of userTrades) {
+    const ytId = trade.youtuberId;
+    
+    if (trade.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
+      const totalCost = (current.avgCost * current.shares) + trade.totalAmount;
+      const totalShares = current.shares + trade.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+      });
+    } else if (trade.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0) {
+        const costBasis = current.avgCost * trade.shares;
+        const saleProceeds = trade.totalAmount;
+        const realizedLoss = costBasis - saleProceeds;
+        
+        if (realizedLoss >= 100000) return true;
+        
+        // Update holdings after sell
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: current.shares - trade.shares,
+        });
+      }
+    }
+  }
+
+  return false;
+}
+
+async function checkComeback(userId: string): Promise<boolean> {
+  // Simplified: Check if user has recovered from a losing streak
+  // Look for pattern: was down significantly, now profitable
+  const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  if (!user.length) return false;
+
+  // Check if user's current balance + portfolio value is above starting capital
+  const userData = user[0];
+  const holdings = await db
+    .select({
+      holding: portfolioHoldings,
+      youtuber: youtubers,
+    })
+    .from(portfolioHoldings)
+    .leftJoin(youtubers, eq(portfolioHoldings.youtuberId, youtubers.id))
+    .where(eq(portfolioHoldings.userId, userId));
+
+  const portfolioValue = holdings.reduce((sum, h) => 
+    sum + (h.holding.shares * (h.youtuber?.currentPrice || 0)), 0);
+
+  const totalValue = userData.ubits + portfolioValue;
+  
+  // User has comeback if they're now above 1.5M after having made many trades
+  // (implies they were down and came back)
+  if (totalValue >= 1500000 && userData.totalTradesCount >= 50) {
+    return true;
+  }
+
+  return false;
+}
+
+async function checkSteadyGains(userId: string): Promise<boolean> {
+  // Check if user has realized profitable trades on multiple YouTubers (cost-basis accounting)
+  const userTrades = await db
+    .select()
+    .from(transactions)
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
+
+  const profitableYoutubers = new Set<string>();
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
+
+  for (const trade of userTrades) {
+    const ytId = trade.youtuberId;
+    
+    if (trade.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
+      const totalCost = (current.avgCost * current.shares) + trade.totalAmount;
+      const totalShares = current.shares + trade.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+      });
+    } else if (trade.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0) {
+        const costBasis = current.avgCost * trade.shares;
+        const saleProceeds = trade.totalAmount;
+        const realizedGain = saleProceeds - costBasis;
+        
+        if (realizedGain > 0) {
+          profitableYoutubers.add(ytId);
+        }
+        
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: current.shares - trade.shares,
+        });
+      }
+    }
+  }
+
+  // Profit on at least 5 different YouTubers
+  return profitableYoutubers.size >= 5;
+}
+
+async function checkBottomFisher(userId: string): Promise<boolean> {
+  // Buy when demand multiplier < 0.6x and profit (cost-basis accounting)
+  const userTrades = await db
+    .select({
+      transaction: transactions,
+      youtuber: youtubers,
+    })
+    .from(transactions)
+    .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
+
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number, boughtAtBottom: boolean }>();
+
+  for (const trade of userTrades) {
+    const ytId = trade.transaction.youtuberId;
+    
+    if (trade.transaction.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0, boughtAtBottom: false };
+      const totalCost = (current.avgCost * current.shares) + trade.transaction.totalAmount;
+      const totalShares = current.shares + trade.transaction.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+        boughtAtBottom: current.boughtAtBottom || (trade.youtuber?.demandMultiplier || 1.0) < 0.6,
+      });
+    } else if (trade.transaction.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0 && current.boughtAtBottom) {
+        const costBasis = current.avgCost * trade.transaction.shares;
+        const saleProceeds = trade.transaction.totalAmount;
+        const realizedGain = saleProceeds - costBasis;
+        
+        if (realizedGain > 0) return true;
+        
+        const remainingShares = current.shares - trade.transaction.shares;
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: remainingShares,
+          boughtAtBottom: remainingShares > 0 ? current.boughtAtBottom : false, // Clear flag when position closed
+        });
+      }
+    }
+  }
+
+  return false;
+}
+
+async function checkPeakSeller(userId: string): Promise<boolean> {
+  // Sell when demand multiplier > 1.8x and profit (cost-basis accounting)
+  const userTrades = await db
+    .select({
+      transaction: transactions,
+      youtuber: youtubers,
+    })
+    .from(transactions)
+    .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
+
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
+
+  for (const trade of userTrades) {
+    const ytId = trade.transaction.youtuberId;
+    
+    if (trade.transaction.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
+      const totalCost = (current.avgCost * current.shares) + trade.transaction.totalAmount;
+      const totalShares = current.shares + trade.transaction.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+      });
+    } else if (trade.transaction.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0) {
+        const soldAtPeak = (trade.youtuber?.demandMultiplier || 1.0) > 1.8;
+        const costBasis = current.avgCost * trade.transaction.shares;
+        const saleProceeds = trade.transaction.totalAmount;
+        const realizedGain = saleProceeds - costBasis;
+        
+        if (soldAtPeak && realizedGain > 0) return true;
+        
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: current.shares - trade.transaction.shares,
+        });
+      }
+    }
+  }
+
+  return false;
+}
+
+async function checkPerfectTiming(userId: string): Promise<boolean> {
+  // Buy and sell same YouTuber for 30%+ gain (cost-basis accounting)
+  const userTrades = await db
+    .select()
+    .from(transactions)
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
+
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number, totalInvested: number }>();
+
+  for (const trade of userTrades) {
+    const ytId = trade.youtuberId;
+    
+    if (trade.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0, totalInvested: 0 };
+      const totalCost = (current.avgCost * current.shares) + trade.totalAmount;
+      const totalShares = current.shares + trade.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+        totalInvested: current.totalInvested + trade.totalAmount,
+      });
+    } else if (trade.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0) {
+        const costBasis = current.avgCost * trade.shares;
+        const saleProceeds = trade.totalAmount;
+        const realizedGain = saleProceeds - costBasis;
+        const gainPercent = costBasis > 0 ? realizedGain / costBasis : 0;
+        
+        if (gainPercent >= 0.3) return true;
+        
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: current.shares - trade.shares,
+          totalInvested: current.totalInvested,
+        });
+      }
+    }
+  }
+
+  return false;
+}
+
+async function checkPatientInvestor(userId: string): Promise<boolean> {
+  // Check if user has held a position for 90+ days
+  const holdings = await db
+    .select({
+      holding: portfolioHoldings,
+    })
+    .from(portfolioHoldings)
+    .where(eq(portfolioHoldings.userId, userId));
+
+  for (const holding of holdings) {
+    const daysSince = (Date.now() - new Date(holding.holding.createdAt!).getTime()) / (1000 * 60 * 60 * 24);
+    if (daysSince >= 90) return true;
+  }
+
+  return false;
+}
+
+async function checkPortfolioBalancer(userHoldings: any[]): Promise<boolean> {
+  // Check if user has equal investments (within 10%) across 5+ YouTubers
+  if (userHoldings.length < 5) return false;
+
+  const values = userHoldings.map(h => h.holding.shares * (h.youtuber?.currentPrice || 0));
+  const avg = values.reduce((sum, v) => sum + v, 0) / values.length;
+
+  const balanced = values.filter(v => Math.abs(v - avg) / avg <= 0.1);
+  return balanced.length >= 5;
+}
+
+async function checkTradeAholic(userId: string): Promise<boolean> {
+  // Check if user made trades on 7 different days (approximate)
+  const userTrades = await db
+    .select()
+    .from(transactions)
+    .where(eq(transactions.userId, userId))
+    .orderBy(desc(transactions.createdAt));
+
+  const tradeDays = new Set<string>();
+  for (const trade of userTrades) {
+    if (trade.createdAt) {
+      const dateStr = new Date(trade.createdAt).toISOString().split('T')[0];
+      tradeDays.add(dateStr);
+    }
+  }
+
+  return tradeDays.size >= 7;
+}
+
+async function checkPerfectWeek(userId: string): Promise<boolean> {
+  // Check if user has 7+ profitable realized trades (cost-basis accounting)
+  const userTrades = await db
+    .select()
+    .from(transactions)
+    .where(eq(transactions.userId, userId))
+    .orderBy(transactions.createdAt);
+
+  const profitableYoutubers = new Set<string>();
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
+
+  for (const trade of userTrades) {
+    const ytId = trade.youtuberId;
+    
+    if (trade.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
+      const totalCost = (current.avgCost * current.shares) + trade.totalAmount;
+      const totalShares = current.shares + trade.shares;
+      holdingsByYoutuber.set(ytId, {
+        avgCost: totalShares > 0 ? totalCost / totalShares : 0,
+        shares: totalShares,
+      });
+    } else if (trade.type === 'sell') {
+      const current = holdingsByYoutuber.get(ytId);
+      if (current && current.shares > 0) {
+        const costBasis = current.avgCost * trade.shares;
+        const saleProceeds = trade.totalAmount;
+        const realizedGain = saleProceeds - costBasis;
+        
+        if (realizedGain > 0) {
+          profitableYoutubers.add(ytId);
+        }
+        
+        holdingsByYoutuber.set(ytId, {
+          avgCost: current.avgCost,
+          shares: current.shares - trade.shares,
+        });
+      }
+    }
+  }
+
+  return profitableYoutubers.size >= 7;
+}
+
+async function checkDailyTrader(userId: string): Promise<boolean> {
+  // Check if user made trades on 30 different days (approximate)
+  const userTrades = await db
+    .select()
+    .from(transactions)
+    .where(eq(transactions.userId, userId))
+    .orderBy(desc(transactions.createdAt));
+
+  const tradeDays = new Set<string>();
+  for (const trade of userTrades) {
+    if (trade.createdAt) {
+      const dateStr = new Date(trade.createdAt).toISOString().split('T')[0];
+      tradeDays.add(dateStr);
+    }
+  }
+
+  return tradeDays.size >= 30;
+}
+
+async function checkConsistencyChampion(userId: string): Promise<boolean> {
+  // Use dailyBonusStreak as proxy for consistency
+  const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  if (!user.length) return false;
+
+  return user[0].dailyBonusStreak >= 14;
+}
+
+async function checkEarlyAdopter(userId: string): Promise<boolean> {
+  // Check if user bought a YouTuber when they were newly added (approximation)
+  // Simplified: check if bought within first week of any YouTuber's availability
+  const userTrades = await db
+    .select()
+    .from(transactions)
+    .where(and(
+      eq(transactions.userId, userId),
+      eq(transactions.type, 'buy')
+    ))
+    .orderBy(transactions.createdAt)
+    .limit(10);
+
+  // If user made early trades (first 10 trades), consider them early adopter
+  return userTrades.length >= 5;
+}
+
+async function checkTrendsetter(userId: string): Promise<boolean> {
+  // Buy YouTuber before trending
+  // Simplified: check if bought when price was lower and now it's high demand
+  const recentBuys = await db
+    .select({
+      transaction: transactions,
+      youtuber: youtubers,
+    })
+    .from(transactions)
+    .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
+    .where(and(
+      eq(transactions.userId, userId),
+      eq(transactions.type, 'buy')
+    ))
+    .orderBy(desc(transactions.createdAt))
+    .limit(20);
+
+  for (const buy of recentBuys) {
+    if (buy.youtuber && buy.youtuber.demandMultiplier > 1.5) {
+      return true;
+    }
   }
 
   return false;

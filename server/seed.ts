@@ -42,7 +42,6 @@ const SEED_ACHIEVEMENTS = [
   { id: "bottom_fisher", name: "Bottom Fisher", description: "Buy when demand multiplier is below 0.6x and profit", icon: "Anchor", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3000 },
   { id: "peak_seller", name: "Peak Seller", description: "Sell when demand multiplier is above 1.8x and profit", icon: "MountainSnow", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3000 },
   { id: "perfect_timing", name: "Perfect Timing", description: "Buy and sell the same YouTuber for 30%+ gain", icon: "Timer", category: "trading", requirement: 1, rarity: "epic", ubitReward: 6000 },
-  { id: "ipo_flipper", name: "IPO Flipper", description: "Sell IPO shares within 24 hours for 25%+ profit", icon: "TrendingUp", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3500 },
   { id: "patient_investor", name: "Patient Investor", description: "Hold a position for 90+ days", icon: "Hourglass", category: "portfolio", requirement: 90, rarity: "legendary", ubitReward: 18000 },
 
   // Special Achievements (31-35)
