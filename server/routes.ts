@@ -416,6 +416,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin route to get system stats (protected, admin-only)
+  app.get("/api/admin/stats", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Check if user exists and is an admin
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      if (!user.isAdmin) {
+        return res.status(403).json({ message: "Access denied: Admin privileges required" });
+      }
+      
+      // Get system statistics
+      const stats = await storage.getSystemStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ message: "Failed to fetch system stats" });
+    }
+  });
+
   // Admin route to trigger price updates manually (protected, admin-only)
   app.post("/api/admin/update-prices", isAuthenticated, async (req: any, res) => {
     try {

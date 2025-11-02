@@ -71,6 +71,14 @@ export interface IStorage {
   
   // Account reset operations
   resetUserAccount(userId: string): Promise<void>;
+  
+  // Admin operations
+  getSystemStats(): Promise<{
+    totalUsers: number;
+    totalYoutubers: number;
+    totalTransactions: number;
+    totalAchievements: number;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -469,6 +477,26 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId));
+  }
+  
+  // Admin operations
+  async getSystemStats(): Promise<{
+    totalUsers: number;
+    totalYoutubers: number;
+    totalTransactions: number;
+    totalAchievements: number;
+  }> {
+    const [userCount] = await db.select({ count: sql<number>`count(*)::int` }).from(users);
+    const [youtuberCount] = await db.select({ count: sql<number>`count(*)::int` }).from(youtubers);
+    const [transactionCount] = await db.select({ count: sql<number>`count(*)::int` }).from(transactions);
+    const [achievementCount] = await db.select({ count: sql<number>`count(*)::int` }).from(achievements);
+    
+    return {
+      totalUsers: userCount.count || 0,
+      totalYoutubers: youtuberCount.count || 0,
+      totalTransactions: transactionCount.count || 0,
+      totalAchievements: achievementCount.count || 0,
+    };
   }
 }
 
