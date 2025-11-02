@@ -199,17 +199,21 @@ export async function seedDatabase() {
     console.log(`✗ Failed: ${errorCount} channels`);
     console.log(`Total in database: ${existingYoutubers.length + successCount} YouTubers`);
 
-    // Seed Achievements (only if none exist)
-    const existingAchievements = await db.select().from(achievements).limit(1);
-    if (existingAchievements.length === 0) {
-      console.log("\nSeeding Achievements...");
-      for (const achievement of SEED_ACHIEVEMENTS) {
+    // Seed Achievements (insert missing ones)
+    const existingAchievements = await db.select().from(achievements);
+    const existingAchievementIds = new Set(existingAchievements.map(a => a.id));
+    
+    const missingAchievements = SEED_ACHIEVEMENTS.filter(a => !existingAchievementIds.has(a.id));
+    
+    if (missingAchievements.length > 0) {
+      console.log(`\nSeeding ${missingAchievements.length} missing achievements...`);
+      for (const achievement of missingAchievements) {
         await db.insert(achievements).values(achievement);
       }
-      console.log(`✓ Seeded ${SEED_ACHIEVEMENTS.length} achievements`);
-    } else {
-      console.log("\nAchievements already exist, skipping...");
+      console.log(`✓ Seeded ${missingAchievements.length} new achievements`);
     }
+    
+    console.log(`Total achievements in database: ${existingAchievements.length + missingAchievements.length}`);
 
     // Seed sample IPOs (only if none exist)
     const existingIPOs = await db.select().from(ipos).limit(1);
