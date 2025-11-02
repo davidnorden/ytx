@@ -90,7 +90,7 @@ export class DatabaseStorage implements IStorage {
 
   async upsertUser(userData: UpsertUser): Promise<User> {
     // Use atomic INSERT ... ON CONFLICT to prevent race conditions
-    // This handles the case where the same ID tries to insert concurrently
+    // The ID from Replit Auth is the stable identifier across sessions
     const [user] = await db
       .insert(users)
       .values(userData)

@@ -70,15 +70,15 @@ export default function Admin() {
   const getRarityColor = (rarity: string) => {
     switch (rarity) {
       case "common":
-        return "bg-gray-500";
+        return "bg-muted text-muted-foreground";
       case "rare":
-        return "bg-blue-500";
+        return "bg-[hsl(var(--chart-5))] text-white dark:text-white";
       case "epic":
-        return "bg-purple-500";
+        return "bg-[hsl(var(--chart-3))] text-white dark:text-white";
       case "legendary":
-        return "bg-yellow-500";
+        return "bg-[hsl(var(--chart-4))] text-white dark:text-white";
       default:
-        return "bg-gray-500";
+        return "bg-muted text-muted-foreground";
     }
   };
 
@@ -191,6 +191,55 @@ export default function Admin() {
                   </>
                 )}
               </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Badge Preview */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Badge & Rarity Preview</CardTitle>
+            <CardDescription>
+              Visual preview of achievement rarity tiers and their styling
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {["common", "rare", "epic", "legendary"].map((rarity) => (
+                <div key={rarity} className="space-y-3" data-testid={`preview-container-${rarity}`}>
+                  <div className="text-center">
+                    <h3 className="font-semibold text-lg mb-2 capitalize" data-testid={`preview-title-${rarity}`}>
+                      {rarity}
+                    </h3>
+                    <Badge
+                      className={`${getRarityColor(rarity)} mb-3`}
+                      data-testid={`badge-preview-${rarity}`}
+                    >
+                      {rarity.toUpperCase()}
+                    </Badge>
+                  </div>
+                  <div className="bg-card/50 rounded-lg p-4 space-y-2">
+                    <div className="text-sm text-muted-foreground" data-testid={`preview-label-${rarity}`}>
+                      Reward Range:
+                    </div>
+                    <div 
+                      className="text-lg font-bold text-primary" 
+                      data-testid={`preview-reward-${rarity}`}
+                    >
+                      {getRarityRewardRange(rarity)} ⓤ
+                    </div>
+                    <div 
+                      className="text-xs text-muted-foreground mt-2" 
+                      data-testid={`preview-description-${rarity}`}
+                    >
+                      {rarity === "common" && "Entry-level achievements"}
+                      {rarity === "rare" && "Notable milestones"}
+                      {rarity === "epic" && "Major accomplishments"}
+                      {rarity === "legendary" && "Exceptional feats"}
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
