@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Shield, RefreshCw, Award, Database, Users, TrendingUp } from "lucide-react";
+import { Shield, RefreshCw, Award, Database, Users, TrendingUp, Eye } from "lucide-react";
 import { useLocation } from "wouter";
+import confetti from "canvas-confetti";
 import type { Achievement } from "@shared/schema";
 
 interface SystemStats {
@@ -95,6 +96,53 @@ export default function Admin() {
       default:
         return "0";
     }
+  };
+
+  const getRarityEmoji = (rarity: string) => {
+    switch (rarity) {
+      case "common":
+        return "🥉";
+      case "rare":
+        return "🥈";
+      case "epic":
+        return "💜";
+      case "legendary":
+        return "🏆";
+      default:
+        return "🎉";
+    }
+  };
+
+  const getConfettiColors = (rarity: string) => {
+    switch (rarity) {
+      case "common":
+        return ["#FFD700", "#FFA500"];
+      case "rare":
+        return ["#00D9FF", "#0066FF"];
+      case "epic":
+        return ["#C77DFF", "#FF6B9D"];
+      case "legendary":
+        return ["#FFD700", "#FF0000", "#00FF88"];
+      default:
+        return ["#FFD700", "#FF6B9D", "#00FF88", "#C77DFF"];
+    }
+  };
+
+  const previewAchievement = (achievement: Achievement) => {
+    // Show confetti with rarity-themed colors
+    confetti({
+      particleCount: 100,
+      spread: 120,
+      origin: { y: 0.6 },
+      colors: getConfettiColors(achievement.rarity),
+    });
+
+    // Show toast notification
+    toast({
+      title: `${getRarityEmoji(achievement.rarity)} ${achievement.name}`,
+      description: `${achievement.description} • +${achievement.ubitReward.toLocaleString()} Ubits`,
+      duration: 6000,
+    });
   };
 
   return (
@@ -200,46 +248,80 @@ export default function Admin() {
           <CardHeader>
             <CardTitle>Badge & Rarity Preview</CardTitle>
             <CardDescription>
-              Visual preview of achievement rarity tiers and their styling
+              Click any badge to preview the achievement notification style
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {["common", "rare", "epic", "legendary"].map((rarity) => (
-                <div key={rarity} className="space-y-3" data-testid={`preview-container-${rarity}`}>
-                  <div className="text-center">
-                    <h3 className="font-semibold text-lg mb-2 capitalize" data-testid={`preview-title-${rarity}`}>
-                      {rarity}
-                    </h3>
-                    <Badge
-                      className={`${getRarityColor(rarity)} mb-3`}
-                      data-testid={`badge-preview-${rarity}`}
-                    >
-                      {rarity.toUpperCase()}
-                    </Badge>
+              {["common", "rare", "epic", "legendary"].map((rarity) => {
+                const exampleAchievements: Record<string, { name: string; description: string; reward: number }> = {
+                  common: { name: "First Trade", description: "Make your first trade on the platform", reward: 500 },
+                  rare: { name: "Week Streak", description: "Log in for 7 consecutive days", reward: 2500 },
+                  epic: { name: "Portfolio Master", description: "Own shares of 25 different YouTubers", reward: 7500 },
+                  legendary: { name: "Diamond Hands", description: "Hold shares worth 10M+ Ubits for 30 days", reward: 25000 }
+                };
+                const example = exampleAchievements[rarity];
+
+                return (
+                  <div 
+                    key={rarity} 
+                    className="space-y-3 hover-elevate active-elevate-2 rounded-lg p-4 cursor-pointer transition-all group" 
+                    data-testid={`preview-container-${rarity}`}
+                    onClick={() => {
+                      confetti({
+                        particleCount: 100,
+                        spread: 120,
+                        origin: { y: 0.6 },
+                        colors: getConfettiColors(rarity),
+                      });
+                      toast({
+                        title: `${getRarityEmoji(rarity)} ${example.name}`,
+                        description: `${example.description} • +${example.reward.toLocaleString()} Ubits`,
+                        duration: 6000,
+                      });
+                    }}
+                  >
+                    <div className="text-center">
+                      <h3 className="font-semibold text-lg mb-2 capitalize flex items-center justify-center gap-2" data-testid={`preview-title-${rarity}`}>
+                        <span className="text-2xl">{getRarityEmoji(rarity)}</span>
+                        {rarity}
+                      </h3>
+                      <Badge
+                        className={`${getRarityColor(rarity)} mb-3`}
+                        data-testid={`badge-preview-${rarity}`}
+                      >
+                        {rarity.toUpperCase()}
+                      </Badge>
+                    </div>
+                    <div className="bg-card/50 rounded-lg p-4 space-y-2">
+                      <div className="text-sm text-muted-foreground" data-testid={`preview-label-${rarity}`}>
+                        Reward Range:
+                      </div>
+                      <div 
+                        className="text-lg font-bold text-primary" 
+                        data-testid={`preview-reward-${rarity}`}
+                      >
+                        {getRarityRewardRange(rarity)} ⓤ
+                      </div>
+                      <div 
+                        className="text-xs text-muted-foreground mt-2" 
+                        data-testid={`preview-description-${rarity}`}
+                      >
+                        {rarity === "common" && "Entry-level achievements"}
+                        {rarity === "rare" && "Notable milestones"}
+                        {rarity === "epic" && "Major accomplishments"}
+                        {rarity === "legendary" && "Exceptional feats"}
+                      </div>
+                      <div className="flex items-center justify-center mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button size="sm" variant="outline" className="text-xs">
+                          <Eye className="h-3 w-3 mr-1" />
+                          Click to Preview
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                  <div className="bg-card/50 rounded-lg p-4 space-y-2">
-                    <div className="text-sm text-muted-foreground" data-testid={`preview-label-${rarity}`}>
-                      Reward Range:
-                    </div>
-                    <div 
-                      className="text-lg font-bold text-primary" 
-                      data-testid={`preview-reward-${rarity}`}
-                    >
-                      {getRarityRewardRange(rarity)} ⓤ
-                    </div>
-                    <div 
-                      className="text-xs text-muted-foreground mt-2" 
-                      data-testid={`preview-description-${rarity}`}
-                    >
-                      {rarity === "common" && "Entry-level achievements"}
-                      {rarity === "rare" && "Notable milestones"}
-                      {rarity === "epic" && "Major accomplishments"}
-                      {rarity === "legendary" && "Exceptional feats"}
-                    </div>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </CardContent>
         </Card>
@@ -275,23 +357,37 @@ export default function Admin() {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {rarityAchievements.map((achievement) => (
-                          <Card key={achievement.id} className="bg-card/50">
+                          <Card key={achievement.id} className="bg-card/50 hover-elevate group cursor-pointer transition-all" onClick={() => previewAchievement(achievement)}>
                             <CardContent className="pt-4">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="flex-1">
-                                  <h4 className="font-medium mb-1" data-testid={`achievement-name-${achievement.id}`}>
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="font-medium mb-1 flex items-center gap-2" data-testid={`achievement-name-${achievement.id}`}>
+                                    <span className="text-2xl">{getRarityEmoji(achievement.rarity)}</span>
                                     {achievement.name}
                                   </h4>
                                   <p className="text-sm text-muted-foreground">
                                     {achievement.description}
                                   </p>
                                 </div>
-                                <div className="text-right">
+                                <div className="flex flex-col items-end gap-2 flex-shrink-0">
                                   <div className="text-sm font-medium text-primary" data-testid={`achievement-reward-${achievement.id}`}>
                                     {achievement.ubitReward > 0
                                       ? `${achievement.ubitReward.toLocaleString()} ⓤ`
                                       : "Not Set"}
                                   </div>
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline"
+                                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      previewAchievement(achievement);
+                                    }}
+                                    data-testid={`button-preview-${achievement.id}`}
+                                  >
+                                    <Eye className="h-3 w-3 mr-1" />
+                                    Preview
+                                  </Button>
                                 </div>
                               </div>
                             </CardContent>
