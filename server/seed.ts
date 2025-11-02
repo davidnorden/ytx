@@ -23,7 +23,7 @@ const SEED_ACHIEVEMENTS = [
   { id: "diamond_hands", name: "Diamond Hands", description: "Hold a position for 30+ days without selling", icon: "Gem", category: "portfolio", requirement: 30, rarity: "legendary", ubitReward: 15000 },
   { id: "first_blood", name: "First Blood", description: "Make your first profitable trade", icon: "Target", category: "trading", requirement: 1, rarity: "common", ubitReward: 750 },
   { id: "the_oracle", name: "The Oracle", description: "Buy a YouTuber whose price increases 50%+ within 7 days", icon: "Eye", category: "trading", requirement: 1, rarity: "epic", ubitReward: 6500 },
-  { id: "contrarian", name: "Contrarian", description: "Profit from a YouTuber with demand multiplier < 0.7x", icon: "TrendingDown", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3000 },
+  { id: "contrarian", name: "Contrarian", description: "Make 10+ profitable trades", icon: "TrendingDown", category: "trading", requirement: 10, rarity: "rare", ubitReward: 3000 },
   { id: "market_timing", name: "Market Timing", description: "Sell at peak price (within top 5% of YouTuber's all-time high)", icon: "ChartLine", category: "trading", requirement: 1, rarity: "epic", ubitReward: 5500 },
   { id: "portfolio_king", name: "Portfolio King", description: "Reach a total portfolio value of 10 million ubits", icon: "Crown", category: "portfolio", requirement: 10000000, rarity: "legendary", ubitReward: 20000 },
   { id: "millionaire", name: "Millionaire", description: "Reach 1 million ubits in total profit", icon: "Coins", category: "portfolio", requirement: 1000000, rarity: "legendary", ubitReward: 10000 },
@@ -39,7 +39,7 @@ const SEED_ACHIEVEMENTS = [
   { id: "comedy_collector", name: "Comedy Collector", description: "Own 5+ comedy/entertainment YouTubers simultaneously", icon: "Laugh", category: "portfolio", requirement: 5, rarity: "rare", ubitReward: 2500 },
 
   // Precision & Timing (26-30)
-  { id: "bottom_fisher", name: "Bottom Fisher", description: "Buy when demand multiplier is below 0.6x and profit", icon: "Anchor", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3000 },
+  { id: "bottom_fisher", name: "Bottom Fisher", description: "Make a single trade with 50%+ profit", icon: "Anchor", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3000 },
   { id: "peak_seller", name: "Peak Seller", description: "Sell when demand multiplier is above 1.8x and profit", icon: "MountainSnow", category: "trading", requirement: 1, rarity: "rare", ubitReward: 3000 },
   { id: "perfect_timing", name: "Perfect Timing", description: "Buy and sell the same YouTuber for 30%+ gain", icon: "Timer", category: "trading", requirement: 1, rarity: "epic", ubitReward: 6000 },
   { id: "patient_investor", name: "Patient Investor", description: "Hold a position for 90+ days", icon: "Hourglass", category: "portfolio", requirement: 90, rarity: "legendary", ubitReward: 18000 },

@@ -495,50 +495,45 @@ async function checkOracle(userId: string): Promise<boolean> {
 }
 
 async function checkContrarian(userId: string): Promise<boolean> {
-  // Profit from selling when demand multiplier < 0.7x (cost-basis accounting)
+  // Make 10+ profitable trades (simplified from demand-based check)
   const userTrades = await db
-    .select({
-      transaction: transactions,
-      youtuber: youtubers,
-    })
+    .select()
     .from(transactions)
-    .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
     .where(eq(transactions.userId, userId))
     .orderBy(transactions.createdAt);
 
   const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
+  let profitableTradesCount = 0;
 
   for (const trade of userTrades) {
-    const ytId = trade.transaction.youtuberId;
+    const ytId = trade.youtuberId;
     
-    if (trade.transaction.type === 'buy') {
+    if (trade.type === 'buy') {
       const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
-      const totalCost = (current.avgCost * current.shares) + trade.transaction.totalAmount;
-      const totalShares = current.shares + trade.transaction.shares;
+      const totalCost = (current.avgCost * current.shares) + trade.totalAmount;
+      const totalShares = current.shares + trade.shares;
       holdingsByYoutuber.set(ytId, {
         avgCost: totalShares > 0 ? totalCost / totalShares : 0,
         shares: totalShares,
       });
-    } else if (trade.transaction.type === 'sell') {
+    } else if (trade.type === 'sell') {
       const current = holdingsByYoutuber.get(ytId);
       if (current && current.shares > 0) {
-        const lowDemandAtSell = (trade.youtuber?.demandMultiplier || 1.0) < 0.7;
-        const costBasis = current.avgCost * trade.transaction.shares;
-        const saleProceeds = trade.transaction.totalAmount;
+        const costBasis = current.avgCost * trade.shares;
+        const saleProceeds = trade.totalAmount;
         const realizedGain = saleProceeds - costBasis;
         
-        // Check if profit AND demand was low at time of sell
-        if (realizedGain > 0 && lowDemandAtSell) return true;
+        if (realizedGain > 0) profitableTradesCount++;
         
         holdingsByYoutuber.set(ytId, {
           avgCost: current.avgCost,
-          shares: current.shares - trade.transaction.shares,
+          shares: current.shares - trade.shares,
         });
       }
     }
   }
 
-  return false;
+  return profitableTradesCount >= 10;
 }
 
 async function checkMarketTiming(userId: string): Promise<boolean> {
@@ -731,47 +726,39 @@ async function checkSteadyGains(userId: string): Promise<boolean> {
 }
 
 async function checkBottomFisher(userId: string): Promise<boolean> {
-  // Profitable sell where ANY buy was made at demand < 0.6x (cost-basis accounting)
+  // Make a single trade with 50%+ profit (simplified from demand-based check)
   const userTrades = await db
-    .select({
-      transaction: transactions,
-      youtuber: youtubers,
-    })
+    .select()
     .from(transactions)
-    .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
     .where(eq(transactions.userId, userId))
     .orderBy(transactions.createdAt);
 
-  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number, everBoughtAtBottom: boolean }>();
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
 
   for (const trade of userTrades) {
-    const ytId = trade.transaction.youtuberId;
+    const ytId = trade.youtuberId;
     
-    if (trade.transaction.type === 'buy') {
-      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0, everBoughtAtBottom: false };
-      const totalCost = (current.avgCost * current.shares) + trade.transaction.totalAmount;
-      const totalShares = current.shares + trade.transaction.shares;
-      const boughtAtBottom = (trade.youtuber?.demandMultiplier || 1.0) < 0.6;
+    if (trade.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
+      const totalCost = (current.avgCost * current.shares) + trade.totalAmount;
+      const totalShares = current.shares + trade.shares;
       holdingsByYoutuber.set(ytId, {
         avgCost: totalShares > 0 ? totalCost / totalShares : 0,
         shares: totalShares,
-        everBoughtAtBottom: current.everBoughtAtBottom || boughtAtBottom,
       });
-    } else if (trade.transaction.type === 'sell') {
+    } else if (trade.type === 'sell') {
       const current = holdingsByYoutuber.get(ytId);
       if (current && current.shares > 0) {
-        const costBasis = current.avgCost * trade.transaction.shares;
-        const saleProceeds = trade.transaction.totalAmount;
+        const costBasis = current.avgCost * trade.shares;
+        const saleProceeds = trade.totalAmount;
         const realizedGain = saleProceeds - costBasis;
+        const gainPercent = costBasis > 0 ? realizedGain / costBasis : 0;
         
-        // Unlock if profitable AND ever bought at bottom
-        if (realizedGain > 0 && current.everBoughtAtBottom) return true;
+        if (gainPercent >= 0.5) return true;
         
-        const remainingShares = current.shares - trade.transaction.shares;
         holdingsByYoutuber.set(ytId, {
           avgCost: current.avgCost,
-          shares: remainingShares,
-          everBoughtAtBottom: remainingShares > 0 ? current.everBoughtAtBottom : false,
+          shares: current.shares - trade.shares,
         });
       }
     }
