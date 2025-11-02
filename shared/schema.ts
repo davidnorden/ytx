@@ -168,6 +168,9 @@ export const achievements = pgTable("achievements", {
   requirement: integer("requirement").notNull(),
   rarity: varchar("rarity").notNull(), // "common", "rare", "epic", "legendary"
   ubitReward: integer("ubit_reward").notNull().default(0), // Ubit bonus for unlocking
+  visualStrategy: varchar("visual_strategy"), // "category", "specific", "dynamic", "hero"
+  youtuberIds: text("youtuber_ids").array(), // For specific strategy
+  categoryFilter: varchar("category_filter"), // For category strategy (Gaming, Tech, etc.)
 });
 
 export type Achievement = typeof achievements.$inferSelect;
