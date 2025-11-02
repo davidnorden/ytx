@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Shield, RefreshCw, Award, Database, Users, TrendingUp, Eye } from "lucide-react";
 import { useLocation } from "wouter";
 import confetti from "canvas-confetti";
+import { AchievementUnlockModal } from "@/components/AchievementUnlockModal";
 import type { Achievement } from "@shared/schema";
 
 interface SystemStats {
@@ -22,6 +23,8 @@ export default function Admin() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const [previewAchievement, setPreviewAchievement] = useState<Achievement | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Redirect non-admin users (including unauthenticated users)
   useEffect(() => {
@@ -128,7 +131,7 @@ export default function Admin() {
     }
   };
 
-  const previewAchievement = (achievement: Achievement) => {
+  const showAchievementPreview = (achievement: Achievement) => {
     // Show confetti with rarity-themed colors
     confetti({
       particleCount: 100,
@@ -137,17 +140,23 @@ export default function Admin() {
       colors: getConfettiColors(achievement.rarity),
     });
 
-    // Show toast notification
-    toast({
-      title: `${getRarityEmoji(achievement.rarity)} ${achievement.name}`,
-      description: `${achievement.description} • +${achievement.ubitReward.toLocaleString()} Ubits`,
-      duration: 6000,
-    });
+    // Show modal
+    setPreviewAchievement(achievement);
+    setIsModalOpen(true);
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-6 max-w-7xl">
+    <>
+      <AchievementUnlockModal 
+        achievement={previewAchievement}
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setPreviewAchievement(null);
+        }}
+      />
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto p-6 max-w-7xl">
         {/* Header */}
         <div className="flex items-center gap-3 mb-8">
           <Shield className="h-8 w-8 text-primary" />
@@ -268,17 +277,14 @@ export default function Admin() {
                     className="space-y-3 hover-elevate active-elevate-2 rounded-lg p-4 cursor-pointer transition-all group" 
                     data-testid={`preview-container-${rarity}`}
                     onClick={() => {
-                      confetti({
-                        particleCount: 100,
-                        spread: 120,
-                        origin: { y: 0.6 },
-                        colors: getConfettiColors(rarity),
-                      });
-                      toast({
-                        title: `${getRarityEmoji(rarity)} ${example.name}`,
-                        description: `${example.description} • +${example.reward.toLocaleString()} Ubits`,
-                        duration: 6000,
-                      });
+                      showAchievementPreview({
+                        id: rarity,
+                        name: example.name,
+                        description: example.description,
+                        rarity: rarity as 'common' | 'rare' | 'epic' | 'legendary',
+                        ubitReward: example.reward,
+                        icon: ''
+                      } as Achievement);
                     }}
                   >
                     <div className="text-center">
@@ -357,7 +363,7 @@ export default function Admin() {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {rarityAchievements.map((achievement) => (
-                          <Card key={achievement.id} className="bg-card/50 hover-elevate group cursor-pointer transition-all" onClick={() => previewAchievement(achievement)}>
+                          <Card key={achievement.id} className="bg-card/50 hover-elevate group cursor-pointer transition-all" onClick={() => showAchievementPreview(achievement)}>
                             <CardContent className="pt-4">
                               <div className="flex items-start justify-between gap-3">
                                 <div className="flex-1 min-w-0">
@@ -381,7 +387,7 @@ export default function Admin() {
                                     className="opacity-0 group-hover:opacity-100 transition-opacity"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      previewAchievement(achievement);
+                                      showAchievementPreview(achievement);
                                     }}
                                     data-testid={`button-preview-${achievement.id}`}
                                   >
@@ -401,7 +407,8 @@ export default function Admin() {
             )}
           </CardContent>
         </Card>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
