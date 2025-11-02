@@ -103,6 +103,11 @@ export default function Home() {
                 <Link href="/achievements">
                   <Button variant="ghost" data-testid="link-achievements">Achievements</Button>
                 </Link>
+                {user?.isAdmin && (
+                  <Link href="/admin">
+                    <Button variant="ghost" data-testid="link-admin">Admin</Button>
+                  </Link>
+                )}
               </nav>
             </div>
 
