@@ -46,7 +46,7 @@ export default function Home() {
 
   const resetAccountMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest<{ message: string }>("/api/user/reset", "POST");
+      return await apiRequest<{ message: string }>("POST", "/api/user/reset");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
@@ -326,17 +326,19 @@ export default function Home() {
                     <AlertDialogContent>
                       <AlertDialogHeader>
                         <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This action will permanently delete all your:
-                          <ul className="list-disc list-inside mt-2 space-y-1">
-                            <li>Portfolio holdings</li>
-                            <li>Transaction history</li>
-                            <li>Unlocked achievements</li>
-                            <li>IPO participations</li>
-                          </ul>
-                          <p className="mt-3 font-semibold">
-                            Your account will be reset to 1,000,000 Ubits and all YouTuber prices will be recalculated.
-                          </p>
+                        <AlertDialogDescription asChild>
+                          <div>
+                            <p className="mb-2">This action will permanently delete all your:</p>
+                            <ul className="list-disc list-inside space-y-1 mb-3">
+                              <li>Portfolio holdings</li>
+                              <li>Transaction history</li>
+                              <li>Unlocked achievements</li>
+                              <li>IPO participations</li>
+                            </ul>
+                            <p className="font-semibold">
+                              Your account will be reset to 1,000,000 Ubits and all YouTuber prices will be recalculated.
+                            </p>
+                          </div>
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
