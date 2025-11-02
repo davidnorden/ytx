@@ -423,45 +423,39 @@ async function checkFirstProfit(userId: string): Promise<boolean> {
 // Additional helper functions for all achievements
 
 async function checkPennyPincher(userId: string): Promise<boolean> {
-  // Profit from a YouTuber priced under 100 ubits (cost-basis accounting)
+  // Profit from a YouTuber with average cost under 100 ubits (cost-basis accounting)
   const userTrades = await db
-    .select({
-      transaction: transactions,
-      youtuber: youtubers,
-    })
+    .select()
     .from(transactions)
-    .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
     .where(eq(transactions.userId, userId))
     .orderBy(transactions.createdAt);
 
-  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number, hadLowPrice: boolean }>();
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
 
   for (const trade of userTrades) {
-    const ytId = trade.transaction.youtuberId;
+    const ytId = trade.youtuberId;
     
-    if (trade.transaction.type === 'buy') {
-      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0, hadLowPrice: false };
-      const totalCost = (current.avgCost * current.shares) + trade.transaction.totalAmount;
-      const totalShares = current.shares + trade.transaction.shares;
+    if (trade.type === 'buy') {
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
+      const totalCost = (current.avgCost * current.shares) + trade.totalAmount;
+      const totalShares = current.shares + trade.shares;
       holdingsByYoutuber.set(ytId, {
         avgCost: totalShares > 0 ? totalCost / totalShares : 0,
         shares: totalShares,
-        hadLowPrice: current.hadLowPrice || trade.transaction.pricePerShare < 100,
       });
-    } else if (trade.transaction.type === 'sell') {
+    } else if (trade.type === 'sell') {
       const current = holdingsByYoutuber.get(ytId);
-      if (current && current.shares > 0 && current.hadLowPrice) {
-        const costBasis = current.avgCost * trade.transaction.shares;
-        const saleProceeds = trade.transaction.totalAmount;
+      if (current && current.shares > 0) {
+        const costBasis = current.avgCost * trade.shares;
+        const saleProceeds = trade.totalAmount;
         const realizedGain = saleProceeds - costBasis;
         
-        if (realizedGain > 0) return true;
+        // Check if profit AND average cost was under 100 ubits
+        if (realizedGain > 0 && current.avgCost < 100) return true;
         
-        const remainingShares = current.shares - trade.transaction.shares;
         holdingsByYoutuber.set(ytId, {
           avgCost: current.avgCost,
-          shares: remainingShares,
-          hadLowPrice: remainingShares > 0 ? current.hadLowPrice : false, // Clear flag when position closed
+          shares: current.shares - trade.shares,
         });
       }
     }
@@ -501,7 +495,7 @@ async function checkOracle(userId: string): Promise<boolean> {
 }
 
 async function checkContrarian(userId: string): Promise<boolean> {
-  // Profit from a YouTuber with demand multiplier < 0.7x (cost-basis accounting)
+  // Profit from selling when demand multiplier < 0.7x (cost-basis accounting)
   const userTrades = await db
     .select({
       transaction: transactions,
@@ -512,34 +506,33 @@ async function checkContrarian(userId: string): Promise<boolean> {
     .where(eq(transactions.userId, userId))
     .orderBy(transactions.createdAt);
 
-  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number, hadLowDemand: boolean }>();
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number }>();
 
   for (const trade of userTrades) {
     const ytId = trade.transaction.youtuberId;
     
     if (trade.transaction.type === 'buy') {
-      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0, hadLowDemand: false };
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0 };
       const totalCost = (current.avgCost * current.shares) + trade.transaction.totalAmount;
       const totalShares = current.shares + trade.transaction.shares;
       holdingsByYoutuber.set(ytId, {
         avgCost: totalShares > 0 ? totalCost / totalShares : 0,
         shares: totalShares,
-        hadLowDemand: current.hadLowDemand || (trade.youtuber?.demandMultiplier || 1.0) < 0.7,
       });
     } else if (trade.transaction.type === 'sell') {
       const current = holdingsByYoutuber.get(ytId);
-      if (current && current.shares > 0 && current.hadLowDemand) {
+      if (current && current.shares > 0) {
+        const lowDemandAtSell = (trade.youtuber?.demandMultiplier || 1.0) < 0.7;
         const costBasis = current.avgCost * trade.transaction.shares;
         const saleProceeds = trade.transaction.totalAmount;
         const realizedGain = saleProceeds - costBasis;
         
-        if (realizedGain > 0) return true;
+        // Check if profit AND demand was low at time of sell
+        if (realizedGain > 0 && lowDemandAtSell) return true;
         
-        const remainingShares = current.shares - trade.transaction.shares;
         holdingsByYoutuber.set(ytId, {
           avgCost: current.avgCost,
-          shares: remainingShares,
-          hadLowDemand: remainingShares > 0 ? current.hadLowDemand : false, // Clear flag when position closed
+          shares: current.shares - trade.transaction.shares,
         });
       }
     }
@@ -738,7 +731,7 @@ async function checkSteadyGains(userId: string): Promise<boolean> {
 }
 
 async function checkBottomFisher(userId: string): Promise<boolean> {
-  // Buy when demand multiplier < 0.6x and profit (cost-basis accounting)
+  // Profitable sell where ANY buy was made at demand < 0.6x (cost-basis accounting)
   const userTrades = await db
     .select({
       transaction: transactions,
@@ -749,34 +742,36 @@ async function checkBottomFisher(userId: string): Promise<boolean> {
     .where(eq(transactions.userId, userId))
     .orderBy(transactions.createdAt);
 
-  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number, boughtAtBottom: boolean }>();
+  const holdingsByYoutuber = new Map<string, { avgCost: number, shares: number, everBoughtAtBottom: boolean }>();
 
   for (const trade of userTrades) {
     const ytId = trade.transaction.youtuberId;
     
     if (trade.transaction.type === 'buy') {
-      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0, boughtAtBottom: false };
+      const current = holdingsByYoutuber.get(ytId) || { avgCost: 0, shares: 0, everBoughtAtBottom: false };
       const totalCost = (current.avgCost * current.shares) + trade.transaction.totalAmount;
       const totalShares = current.shares + trade.transaction.shares;
+      const boughtAtBottom = (trade.youtuber?.demandMultiplier || 1.0) < 0.6;
       holdingsByYoutuber.set(ytId, {
         avgCost: totalShares > 0 ? totalCost / totalShares : 0,
         shares: totalShares,
-        boughtAtBottom: current.boughtAtBottom || (trade.youtuber?.demandMultiplier || 1.0) < 0.6,
+        everBoughtAtBottom: current.everBoughtAtBottom || boughtAtBottom,
       });
     } else if (trade.transaction.type === 'sell') {
       const current = holdingsByYoutuber.get(ytId);
-      if (current && current.shares > 0 && current.boughtAtBottom) {
+      if (current && current.shares > 0) {
         const costBasis = current.avgCost * trade.transaction.shares;
         const saleProceeds = trade.transaction.totalAmount;
         const realizedGain = saleProceeds - costBasis;
         
-        if (realizedGain > 0) return true;
+        // Unlock if profitable AND ever bought at bottom
+        if (realizedGain > 0 && current.everBoughtAtBottom) return true;
         
         const remainingShares = current.shares - trade.transaction.shares;
         holdingsByYoutuber.set(ytId, {
           avgCost: current.avgCost,
           shares: remainingShares,
-          boughtAtBottom: remainingShares > 0 ? current.boughtAtBottom : false, // Clear flag when position closed
+          everBoughtAtBottom: remainingShares > 0 ? current.everBoughtAtBottom : false,
         });
       }
     }
