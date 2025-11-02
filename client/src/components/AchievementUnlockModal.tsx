@@ -97,16 +97,16 @@ export function AchievementUnlockModal({ achievement, isOpen, onClose }: Achieve
                   <img 
                     src={imagery.heroImage.url} 
                     alt={imagery.heroImage.videoTitle || "Background"}
-                    className="w-full h-full object-cover blur-sm scale-110"
+                    className="w-full h-full object-cover blur-[1px] scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-b from-background/95 via-background/90 to-background/95" />
+                  <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/85 to-background/90" />
                 </div>
               )}
 
               {/* Collage Background (category/specific/dynamic strategies) */}
               {imagery && imagery.images.length > 0 && !imagery.heroImage && (
                 <div className="absolute inset-0 overflow-hidden">
-                  <div className="grid grid-cols-3 grid-rows-2 w-full h-full opacity-20 blur-sm">
+                  <div className="grid grid-cols-3 grid-rows-2 w-full h-full opacity-35 blur-[2px]">
                     {imagery.images.slice(0, 6).map((img, idx) => (
                       <motion.div
                         key={idx}
@@ -123,7 +123,7 @@ export function AchievementUnlockModal({ achievement, isOpen, onClose }: Achieve
                       </motion.div>
                     ))}
                   </div>
-                  <div className="absolute inset-0 bg-gradient-to-b from-background/95 via-background/85 to-background/95" />
+                  <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/80 to-background/90" />
                 </div>
               )}
               
