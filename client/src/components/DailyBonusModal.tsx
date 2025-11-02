@@ -27,13 +27,18 @@ export function DailyBonusModal({ open, onClose, streak }: DailyBonusModalProps)
 
   const claimMutation = useMutation({
     mutationFn: async () => {
-      const result = await apiRequest<{ bonusAmount: number; newStreak: number }>("POST", "/api/daily-bonus/claim");
+      const result = await apiRequest<{ 
+        bonusAmount: number; 
+        newStreak: number;
+        achievements?: { newAchievements: string[]; ubitsEarned: number };
+      }>("POST", "/api/daily-bonus/claim");
       return result;
     },
     onSuccess: (data) => {
       setBonusAmount(data.bonusAmount);
       setClaimed(true);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/achievements"] });
       
       // Confetti celebration
       confetti({
@@ -47,6 +52,62 @@ export function DailyBonusModal({ open, onClose, streak }: DailyBonusModalProps)
         title: "Daily Bonus Claimed!",
         description: `You received ${data.bonusAmount} Ubits! Current streak: ${data.newStreak} days`,
       });
+
+      // Show achievement unlock notifications
+      if (data?.achievements?.newAchievements && data.achievements.newAchievements.length > 0) {
+        const { newAchievements, ubitsEarned } = data.achievements;
+        
+        // Extra confetti for achievements
+        setTimeout(() => {
+          confetti({
+            particleCount: 100,
+            spread: 120,
+            origin: { y: 0.6 },
+            colors: ['#FFD700', '#FF6B9D', '#00FF88', '#C77DFF'],
+          });
+        }, 500);
+
+        // Fetch achievement details and show detailed toasts
+        setTimeout(async () => {
+          try {
+            const achievementsData: any[] = await apiRequest("GET", "/api/achievements");
+            const achievementMap = new Map(achievementsData.map((a: any) => [a.id, a]));
+            
+            newAchievements.forEach((achievementId: string, index: number) => {
+              setTimeout(() => {
+                const achievement: any = achievementMap.get(achievementId);
+                const rarityColors: Record<string, string> = {
+                  common: '🥉',
+                  rare: '🥈', 
+                  epic: '💜',
+                  legendary: '🏆'
+                };
+                
+                if (achievement) {
+                  toast({
+                    title: `${rarityColors[achievement.rarity as string] || '🎉'} ${achievement.name as string}`,
+                    description: `${achievement.description as string} • +${achievement.ubitReward as number} Ubits`,
+                    duration: 6000,
+                  });
+                } else {
+                  toast({
+                    title: "🎉 Achievement Unlocked!",
+                    description: `You unlocked a new achievement! +${Math.floor(ubitsEarned / newAchievements.length)} Ubits`,
+                    duration: 5000,
+                  });
+                }
+              }, index * 600);
+            });
+          } catch (error) {
+            // Fallback to generic message if fetch fails
+            toast({
+              title: "🎉 Achievement Unlocked!",
+              description: `You unlocked ${newAchievements.length} achievement${newAchievements.length !== 1 ? 's' : ''}! +${ubitsEarned} Ubits total`,
+              duration: 5000,
+            });
+          }
+        }, 1200);
+      }
     },
     onError: (error: Error) => {
       toast({

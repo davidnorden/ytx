@@ -34,13 +34,14 @@ export default function YouTuberDetail() {
 
   const tradeMutation = useMutation({
     mutationFn: async ({ type, shares }: { type: "buy" | "sell"; shares: number }) => {
-      await apiRequest("POST", `/api/youtubers/${id}/trade`, { type, shares });
+      return await apiRequest("POST", `/api/youtubers/${id}/trade`, { type, shares });
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (data: any, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       queryClient.invalidateQueries({ queryKey: ["/api/portfolio"] });
       queryClient.invalidateQueries({ queryKey: ["/api/portfolio", id] });
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/achievements"] });
       
       setTradeModalOpen(false);
       
@@ -57,6 +58,60 @@ export default function YouTuberDetail() {
         title: `${variables.type === "buy" ? "Purchase" : "Sale"} Successful!`,
         description: `You ${variables.type === "buy" ? "bought" : "sold"} ${variables.shares} share${variables.shares !== 1 ? 's' : ''} of ${youtuber?.name}`,
       });
+
+      // Show achievement unlock notifications
+      if (data?.achievements?.newAchievements?.length > 0) {
+        const { newAchievements, ubitsEarned } = data.achievements;
+        
+        // Celebration confetti for achievements
+        confetti({
+          particleCount: 100,
+          spread: 120,
+          origin: { y: 0.6 },
+          colors: ['#FFD700', '#FF6B9D', '#00FF88', '#C77DFF'],
+        });
+
+        // Fetch achievement details and show detailed toasts
+        setTimeout(async () => {
+          try {
+            const achievementsData: any[] = await apiRequest("GET", "/api/achievements");
+            const achievementMap = new Map(achievementsData.map((a: any) => [a.id, a]));
+            
+            newAchievements.forEach((achievementId: string, index: number) => {
+              setTimeout(() => {
+                const achievement: any = achievementMap.get(achievementId);
+                const rarityColors: Record<string, string> = {
+                  common: '🥉',
+                  rare: '🥈', 
+                  epic: '💜',
+                  legendary: '🏆'
+                };
+                
+                if (achievement) {
+                  toast({
+                    title: `${rarityColors[achievement.rarity as string] || '🎉'} ${achievement.name as string}`,
+                    description: `${achievement.description as string} • +${achievement.ubitReward as number} Ubits`,
+                    duration: 6000,
+                  });
+                } else {
+                  toast({
+                    title: "🎉 Achievement Unlocked!",
+                    description: `You unlocked a new achievement! +${Math.floor(ubitsEarned / newAchievements.length)} Ubits`,
+                    duration: 5000,
+                  });
+                }
+              }, index * 600);
+            });
+          } catch (error) {
+            // Fallback to generic message if fetch fails
+            toast({
+              title: "🎉 Achievement Unlocked!",
+              description: `You unlocked ${newAchievements.length} achievement${newAchievements.length !== 1 ? 's' : ''}! +${ubitsEarned} Ubits total`,
+              duration: 5000,
+            });
+          }
+        }, 800);
+      }
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {

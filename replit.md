@@ -54,10 +54,19 @@ I prefer simple language and clear explanations. I want iterative development, w
 - **YouTuber Trading**: Dynamic pricing, real-time data, search/filter, buy/sell interface.
 - **Portfolio Management**: Holdings dashboard, transaction history, portfolio analytics, performance tracking.
 - **Social Features**: Global leaderboard, achievement system with rarity tiers.
+- **Achievement Notifications**: 
+  - Real-time toast notifications when achievements are unlocked
+  - Displays achievement name, description, rarity badge (🥉 Common, 🥈 Rare, 💜 Epic, 🏆 Legendary), and Ubit rewards
+  - Celebration confetti effects with rarity-themed colors
+  - Triggered on trades and daily bonus claims
+  - Staggered display for multiple achievements (600ms delay between each)
+  - Fetches full achievement details from API for rich notifications
+  - 6-second display duration with fallback for fetch failures
 - **Admin Dashboard**: Comprehensive admin panel (`/admin`) with:
   - System statistics (total users, YouTubers, transactions, achievements)
   - Manual price recalculation trigger
   - Complete achievements list with rewards display and rarity color coding
+  - Badge & Rarity Preview section showing all tiers with visual badges
   - Security: Early return guard, query gating, and useEffect redirect for unauthorized users
   - Access restricted to users with `is_admin = true`
 
