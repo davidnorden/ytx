@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,20 +22,28 @@ export default function Admin() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
-  // Check if user is admin
+  // Redirect non-admin users (including unauthenticated users)
+  useEffect(() => {
+    if (user !== undefined && !user?.isAdmin) {
+      setLocation("/");
+    }
+  }, [user, setLocation]);
+
+  // Don't render admin content for non-admin users
   if (!user?.isAdmin) {
-    setLocation("/");
     return null;
   }
 
-  // Fetch achievements
+  // Fetch achievements (only for admin users)
   const { data: achievements, isLoading: achievementsLoading } = useQuery<Achievement[]>({
     queryKey: ["/api/achievements"],
+    enabled: !!user?.isAdmin,
   });
 
-  // Fetch system stats
+  // Fetch system stats (only for admin users)
   const { data: stats, isLoading: statsLoading } = useQuery<SystemStats>({
     queryKey: ["/api/admin/stats"],
+    enabled: !!user?.isAdmin,
   });
 
   // Price recalculation mutation
