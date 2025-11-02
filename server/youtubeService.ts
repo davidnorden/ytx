@@ -176,36 +176,60 @@ export function calculatePrice(metrics: PricingMetrics, totalShares: number = 10
   // 1 ubit = $0.01 USD
   // price_per_share = (Channel Value USD / Total Shares) / 0.01
   
-  // Step 1: Estimate annual revenue based on views and engagement
-  // Average CPM (Cost Per Mille) for YouTube: $2-$5, we'll use $3
-  const CPM = 3;
+  // Detect abnormally low engagement (likely inactive/dead channels or bad data)
+  // Expected minimum: ~1% of subscribers should watch each video
+  const expectedMinViews = metrics.subscriberCount * 0.01;
+  const actualAvgViews = metrics.avgViewsPerVideo;
   
-  // Estimate monthly videos (based on upload consistency, max 30 per month)
-  const estimatedMonthlyVideos = Math.max(Math.min(metrics.uploadConsistency * 30, 30), 1);
+  // If views are abnormally low (<1% of subs), use subscriber-based fallback
+  let channelValueUSD: number;
   
-  // Estimate monthly views
-  const monthlyViews = metrics.avgViewsPerVideo * estimatedMonthlyVideos;
+  if (actualAvgViews < expectedMinViews && metrics.subscriberCount > 1000000) {
+    // FALLBACK: Subscriber-based valuation for inactive/low-engagement channels
+    // Use a conservative $0.50-$2.00 per subscriber based on channel size
+    const valuePerSubscriber = Math.max(0.50, Math.min(2.00, 0.50 + (metrics.subscriberCount / 100000000)));
+    channelValueUSD = metrics.subscriberCount * valuePerSubscriber;
+  } else {
+    // STANDARD: Performance-based valuation for active channels
+    
+    // Step 1: Estimate annual revenue based on views and engagement
+    // Average CPM (Cost Per Mille) for YouTube: $2-$5, we'll use $3
+    const CPM = 3;
+    
+    // Estimate monthly videos (based on upload consistency, max 30 per month)
+    const estimatedMonthlyVideos = Math.max(Math.min(metrics.uploadConsistency * 30, 30), 1);
+    
+    // Estimate monthly views
+    const monthlyViews = metrics.avgViewsPerVideo * estimatedMonthlyVideos;
+    
+    // Estimate ad revenue per year
+    const annualAdRevenue = (monthlyViews * 12 * CPM) / 1000;
+    
+    // Step 2: Estimate sponsorship/brand deal revenue
+    // Typically 1-3x the ad revenue for successful channels
+    // Factor in engagement ratio - higher engagement = more sponsor value
+    // Engagement ratio is typically 0.01-0.05 (1-5%), multiply by 50 to get 0.5-2.5 bonus
+    const sponsorshipMultiplier = 1 + Math.min(metrics.engagementRatio * 50, 2);
+    const annualSponsorshipRevenue = annualAdRevenue * sponsorshipMultiplier;
+    
+    // Step 3: Total annual revenue
+    const totalAnnualRevenue = annualAdRevenue + annualSponsorshipRevenue;
+    
+    // Step 4: Apply business valuation multiple (2-5x annual revenue)
+    // Larger channels (more subscribers) get higher multiples
+    // Caps at 5x for mega-channels
+    const subscriberMultiplier = Math.min(2 + (metrics.subscriberCount / 50000000), 5);
+    
+    // Step 5: Calculate total channel valuation in USD
+    channelValueUSD = totalAnnualRevenue * subscriberMultiplier;
+  }
   
-  // Estimate ad revenue per year
-  const annualAdRevenue = (monthlyViews * 12 * CPM) / 1000;
-  
-  // Step 2: Estimate sponsorship/brand deal revenue
-  // Typically 1-3x the ad revenue for successful channels
-  // Factor in engagement ratio - higher engagement = more sponsor value
-  // Engagement ratio is typically 0.01-0.05 (1-5%), multiply by 50 to get 0.5-2.5 bonus
-  const sponsorshipMultiplier = 1 + Math.min(metrics.engagementRatio * 50, 2);
-  const annualSponsorshipRevenue = annualAdRevenue * sponsorshipMultiplier;
-  
-  // Step 3: Total annual revenue
-  const totalAnnualRevenue = annualAdRevenue + annualSponsorshipRevenue;
-  
-  // Step 4: Apply business valuation multiple (2-5x annual revenue)
-  // Larger channels (more subscribers) get higher multiples
-  // Caps at 5x for mega-channels
-  const subscriberMultiplier = Math.min(2 + (metrics.subscriberCount / 50000000), 5);
-  
-  // Step 5: Calculate total channel valuation in USD
-  const channelValueUSD = totalAnnualRevenue * subscriberMultiplier;
+  // Add subscriber count floor: Even "dead" channels with large audiences have some value
+  // Minimum $100k for channels with 1M+ subs, scaling up
+  if (metrics.subscriberCount > 1000000) {
+    const subscriberFloor = (metrics.subscriberCount / 1000000) * 100000; // $100k per million subs
+    channelValueUSD = Math.max(channelValueUSD, subscriberFloor);
+  }
   
   // Step 6: Calculate price per share
   // Divide total value by number of shares, then convert to ubits

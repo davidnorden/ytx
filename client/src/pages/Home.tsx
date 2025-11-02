@@ -19,7 +19,6 @@ interface HoldingWithYoutuber extends PortfolioHolding {
 export default function Home() {
   const { user, isLoading: authLoading } = useAuth();
   const [showDailyBonus, setShowDailyBonus] = useState(false);
-  const { toast } = useToast();
 
   const { data: holdings = [], isLoading: holdingsLoading } = useQuery<HoldingWithYoutuber[]>({
     queryKey: ["/api/portfolio"],
