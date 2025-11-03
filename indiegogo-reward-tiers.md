@@ -4,7 +4,7 @@
 
 ## TIER 1: EARLY SCOUT 🥉
 **Reward name:**  
-Early Scout Pack - 100,000 Ubits + Founder Badge
+Early Scout Pack - 2,000,000 Ubits + Founder Badge
 
 **Is published:** Yes
 
@@ -19,7 +19,7 @@ Early Scout Pack - 100,000 Ubits + Founder Badge
 Platform access granted immediately upon campaign completion. Ubits credited to your account within 48 hours. Founder badge unlocked on first login.
 
 **What's Included:**
-- 💰 **100,000 Ubits** ($1,000 equivalent trading power)
+- 💰 **2,000,000 Ubits** ($20,000 equivalent trading power - 2x starting capital!)
 - 🏅 **"Early Scout" Exclusive Badge** (Bronze tier, only for backers)
 - 🎮 **Immediate Platform Access** (no waitlist)
 - 🔔 **Crypto Conversion Priority** (when we hit 10K users)
@@ -29,7 +29,7 @@ Platform access granted immediately upon campaign completion. Ubits credited to 
 
 ## TIER 2: TALENT INVESTOR 🥈
 **Reward name:**  
-Talent Investor Pack - 300,000 Ubits + Silver Badge + Early IPO Access
+Talent Investor Pack - 5,000,000 Ubits + Silver Badge + Early IPO Access
 
 **Is published:** Yes
 
@@ -44,7 +44,7 @@ Talent Investor Pack - 300,000 Ubits + Silver Badge + Early IPO Access
 Immediate platform access. Ubits credited within 48 hours. Silver badge and IPO access unlocked on first login. IPO notification system activated.
 
 **What's Included:**
-- 💰 **300,000 Ubits** ($3,000 equivalent trading power)
+- 💰 **5,000,000 Ubits** ($50,000 equivalent trading power - 5x starting capital!)
 - 🥈 **"Talent Investor" Silver Badge** (Rare tier, limited edition)
 - 🚀 **Early IPO Access** (24 hours before public launch on all IPOs)
 - 🎮 **Immediate Platform Access** (skip the waitlist)
@@ -56,7 +56,7 @@ Immediate platform access. Ubits credited within 48 hours. Silver badge and IPO 
 
 ## TIER 3: PORTFOLIO KING 💜
 **Reward name:**  
-Portfolio King Pack - 750,000 Ubits + Epic Badge + Custom Achievement
+Portfolio King Pack - 10,000,000 Ubits + Epic Badge + Custom Achievement
 
 **Is published:** Yes
 
@@ -71,7 +71,7 @@ Portfolio King Pack - 750,000 Ubits + Epic Badge + Custom Achievement
 Immediate VIP platform access. Ubits credited within 24 hours. Epic badge, custom achievement name, and IPO privileges unlocked instantly. Name added to Founders Wall.
 
 **What's Included:**
-- 💰 **750,000 Ubits** ($7,500 equivalent trading power)
+- 💰 **10,000,000 Ubits** ($100,000 equivalent trading power - 10x starting capital!)
 - 💜 **"Portfolio King" Epic Badge** (Purple tier, exclusive to backers)
 - 🏆 **Custom Achievement Named After You** (your name immortalized in the platform)
 - 🚀 **48-Hour Early IPO Access** (trade before anyone else)
@@ -86,7 +86,7 @@ Immediate VIP platform access. Ubits credited within 24 hours. Epic badge, custo
 
 ## TIER 4: WHALE TRADER 🏆
 **Reward name:**  
-Whale Trader Pack - 2,000,000 Ubits + Legendary Badge + Platform Equity
+Whale Trader Pack - 25,000,000 Ubits + Legendary Badge + Platform Equity
 
 **Is published:** Yes
 
@@ -101,7 +101,7 @@ Whale Trader Pack - 2,000,000 Ubits + Legendary Badge + Platform Equity
 Immediate platinum access. Ubits credited within 12 hours. Legendary badge, equity documents, and all premium features unlocked instantly. Personal onboarding call scheduled within 1 week.
 
 **What's Included:**
-- 💰 **2,000,000 Ubits** ($20,000 equivalent trading power)
+- 💰 **25,000,000 Ubits** ($250,000 equivalent trading power - 25x starting capital!)
 - 🏆 **"Whale Trader" Legendary Badge** (Gold tier, ultra-exclusive)
 - 📈 **0.01% Platform Equity** (legally binding equity share in YTX Inc.)
 - 🎨 **Design Your Own Achievement** (work with us to create a custom achievement)
@@ -119,7 +119,7 @@ Immediate platinum access. Ubits credited within 12 hours. Legendary badge, equi
 
 ## TIER 5: MEGA FOUNDER 👑
 **Reward name:**  
-Mega Founder Pack - 5,000,000 Ubits + Crown Badge + Equity + Lifetime Revenue Share
+Mega Founder Pack - 50,000,000 Ubits + Crown Badge + Equity + Lifetime Revenue Share
 
 **Is published:** Yes
 
@@ -134,7 +134,7 @@ Mega Founder Pack - 5,000,000 Ubits + Crown Badge + Equity + Lifetime Revenue Sh
 Immediate platinum access with white-glove onboarding. Ubits credited within 6 hours. All badges, equity documents, and revenue share contracts delivered within 1 week. Personal strategy session scheduled immediately. You're now a co-founder.
 
 **What's Included:**
-- 💰 **5,000,000 Ubits** ($50,000 equivalent trading power - 5x starting capital!)
+- 💰 **50,000,000 Ubits** ($500,000 equivalent trading power - 50x starting capital!)
 - 👑 **"Mega Founder" Crown Badge** (Only 10 people in the world will have this)
 - 📈 **0.1% Platform Equity** (real ownership in YTX Inc.)
 - 💸 **0.5% Lifetime Revenue Share** (passive income from platform fees forever)
@@ -153,7 +153,7 @@ Immediate platinum access with white-glove onboarding. Ubits credited within 6 h
 - 🎁 **Custom Perks** (tell us what you want, we'll make it happen)
 
 **BONUS:** First 5 backers at this tier also receive:
-- 🎊 **10,000,000 Ubits** (doubled amount!)
+- 🎊 **100,000,000 Ubits** ($1,000,000 trading power - doubled amount!)
 - 🌍 **Lifetime travel stipend** (€2,000/year to attend creator events worldwide)
 - 🎬 **Producer credit** on all future YTX promotional materials
 
@@ -164,7 +164,8 @@ Immediate platinum access with white-glove onboarding. Ubits credited within 6 h
 | Feature | Early Scout | Talent Investor | Portfolio King | Whale Trader | Mega Founder |
 |---------|------------|----------------|---------------|-------------|--------------|
 | **Price** | €10 | €25 | €50 | €100 | €250 |
-| **Ubits** | 100K | 300K | 750K | 2M | 5M |
+| **Ubits** | 2M | 5M | 10M | 25M | 50M |
+| **vs. Free Users** | 2x | 5x | 10x | 25x | 50x |
 | **Badge Rarity** | Bronze | Silver | Epic | Legendary | Crown |
 | **Platform Equity** | — | — | — | 0.01% | 0.1% |
 | **Revenue Share** | — | — | — | — | 0.5% |
