@@ -52,6 +52,8 @@ export interface IStorage {
   // Transaction operations
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
   getUserTransactions(userId: string): Promise<(Transaction & { youtuber: Youtuber })[]>;
+  getRecentTransactions(limit: number): Promise<(Transaction & { youtuber: Youtuber, user: User })[]>;
+  getTopMovers(limit: number): Promise<Youtuber[]>;
   
   // Achievement operations
   getAllAchievements(): Promise<Achievement[]>;
@@ -339,6 +341,33 @@ export class DatabaseStorage implements IStorage {
       ...tx.transactions,
       youtuber: tx.youtubers!,
     }));
+  }
+
+  async getRecentTransactions(limit: number): Promise<(Transaction & { youtuber: Youtuber, user: User })[]> {
+    const txs = await db
+      .select()
+      .from(transactions)
+      .leftJoin(youtubers, eq(transactions.youtuberId, youtubers.id))
+      .leftJoin(users, eq(transactions.userId, users.id))
+      .orderBy(desc(transactions.createdAt))
+      .limit(limit);
+
+    return txs.map(tx => ({
+      ...tx.transactions,
+      youtuber: tx.youtubers!,
+      user: tx.users!,
+    }));
+  }
+
+  async getTopMovers(limit: number): Promise<Youtuber[]> {
+    // Get YouTubers sorted by absolute price change (biggest movers first)
+    const movers = await db
+      .select()
+      .from(youtubers)
+      .orderBy(desc(sql`ABS(${youtubers.priceChange24h})`))
+      .limit(limit);
+    
+    return movers;
   }
 
   // Achievement operations

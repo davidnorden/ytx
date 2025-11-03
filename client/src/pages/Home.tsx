@@ -8,6 +8,9 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PortfolioSummary } from "@/components/PortfolioSummary";
 import { DailyBonusModal } from "@/components/DailyBonusModal";
+import { TickerTape } from "@/components/TickerTape";
+import { ActivityFeed } from "@/components/ActivityFeed";
+import { MarketPulse, LiveIndicator } from "@/components/MarketPulse";
 import { TrendingUp, TrendingDown, LogOut, Trophy, Search } from "lucide-react";
 import { Link } from "wouter";
 import type { User, Youtuber, PortfolioHolding, Transaction } from "@shared/schema";
@@ -76,7 +79,7 @@ export default function Home() {
   const portfolioChange = calculatePortfolioChange();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-12">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-7xl mx-auto px-6 py-4">
@@ -112,6 +115,8 @@ export default function Home() {
             </div>
 
             <div className="flex items-center gap-3">
+              <MarketPulse />
+              
               <div className="hidden sm:flex items-center gap-2 px-3 py-2 bg-primary/10 rounded-md border border-primary/20">
                 <Trophy className="h-4 w-4 text-primary" />
                 <span className="font-semibold font-mono tabular-nums text-sm" data-testid="text-header-ubits">
@@ -140,30 +145,33 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        {/* Portfolio Summary */}
-        {user && (
-          <PortfolioSummary
-            user={user}
-            portfolioValue={portfolioValue}
-            portfolioChange={portfolioChange}
-            totalAssets={holdings.length}
-          />
-        )}
+      <main className="max-w-7xl mx-auto px-6 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Content Area */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Portfolio Summary */}
+            {user && (
+              <PortfolioSummary
+                user={user}
+                portfolioValue={portfolioValue}
+                portfolioChange={portfolioChange}
+                totalAssets={holdings.length}
+              />
+            )}
 
-        {/* Quick Actions */}
-        <div className="flex gap-4">
-          <Link href="/marketplace" className="flex-1">
-            <Button className="w-full" data-testid="button-browse-youtubers">
-              <Search className="mr-2 h-4 w-4" />
-              Browse YouTubers
-            </Button>
-          </Link>
-        </div>
+            {/* Quick Actions */}
+            <div className="flex gap-4">
+              <Link href="/marketplace" className="flex-1">
+                <Button className="w-full" data-testid="button-browse-youtubers">
+                  <Search className="mr-2 h-4 w-4" />
+                  Browse YouTubers
+                </Button>
+              </Link>
+            </div>
 
-        <div className="grid gap-8 lg:grid-cols-2">
-          {/* Holdings */}
-          <div className="space-y-4">
+            <div className="grid gap-8 lg:grid-cols-2">
+              {/* Holdings */}
+              <div className="space-y-4">
             <h2 className="text-2xl font-bold font-accent">My Holdings</h2>
             {holdingsLoading ? (
               <div className="space-y-3">
@@ -211,10 +219,10 @@ export default function Home() {
                 ))}
               </div>
             )}
-          </div>
+              </div>
 
-          {/* Recent Transactions */}
-          <div className="space-y-4">
+              {/* Recent Transactions */}
+              <div className="space-y-4">
             <h2 className="text-2xl font-bold font-accent">Recent Transactions</h2>
             {transactionsLoading ? (
               <div className="space-y-3">
@@ -253,10 +261,21 @@ export default function Home() {
                 ))}
               </div>
             )}
+              </div>
+            </div>
+          </div>
+
+          {/* Activity Feed Sidebar */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-24">
+              <ActivityFeed />
+            </div>
           </div>
         </div>
-
       </main>
+
+      {/* Ticker Tape */}
+      <TickerTape />
 
       {/* Daily Bonus Modal */}
       {user && (

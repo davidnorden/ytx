@@ -176,6 +176,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Recent activity feed (all users)
+  app.get("/api/activity/recent", isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const transactions = await storage.getRecentTransactions(limit);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching recent activity:", error);
+      res.status(500).json({ message: "Failed to fetch recent activity" });
+    }
+  });
+
+  // Top movers for ticker
+  app.get("/api/market/top-movers", isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 20;
+      const topMovers = await storage.getTopMovers(limit);
+      res.json(topMovers);
+    } catch (error) {
+      console.error("Error fetching top movers:", error);
+      res.status(500).json({ message: "Failed to fetch top movers" });
+    }
+  });
+
   // Daily bonus route
   app.post("/api/daily-bonus/claim", isAuthenticated, async (req: any, res) => {
     try {
