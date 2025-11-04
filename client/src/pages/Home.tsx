@@ -275,11 +275,11 @@ export default function Home() {
         </div>
       </main>
 
-      {/* Thumbnail Ticker - Trending Stocks */}
-      <ThumbnailTicker />
-      
-      {/* Ticker Tape - Price Details */}
-      <TickerTape />
+      {/* Bottom Tickers */}
+      <div className="fixed bottom-0 left-0 right-0 z-20 bg-background/95 backdrop-blur-sm border-t border-border space-y-1 pb-1">
+        <ThumbnailTicker />
+        <TickerTape />
+      </div>
 
       {/* Daily Bonus Modal */}
       {user && (

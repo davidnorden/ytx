@@ -53,12 +53,12 @@ export function ThumbnailTicker() {
             return (
               <div
                 key={`${stock.id}-${index}`}
-                className="flex-shrink-0 w-20 flex flex-col items-center gap-1.5"
+                className="flex-shrink-0 w-28 flex flex-col items-center gap-1.5"
                 data-testid={`thumbnail-ticker-item-${stock.id}`}
               >
                 <div className="relative">
                   <div
-                    className={`w-16 h-16 rounded-full overflow-hidden border-2 ${
+                    className={`w-24 h-16 rounded-md overflow-hidden border-2 ${
                       isPositive
                         ? "border-neon-green/50"
                         : "border-hot-pink/50"
@@ -106,7 +106,7 @@ export function ThumbnailTicker() {
                 </div>
 
                 {/* YouTuber Name */}
-                <div className="text-[10px] text-center text-muted-foreground font-medium max-w-[80px] truncate">
+                <div className="text-[10px] text-center text-muted-foreground font-medium max-w-[96px] truncate">
                   {stock.name}
                 </div>
               </div>
