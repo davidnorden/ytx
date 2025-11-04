@@ -171,9 +171,6 @@ export default function Home() {
               </Link>
             </div>
 
-            {/* Market Heat Map */}
-            <MarketHeatMap />
-
             <div className="grid gap-8 lg:grid-cols-2">
               {/* Holdings */}
               <div className="space-y-4">
@@ -268,6 +265,9 @@ export default function Home() {
             )}
               </div>
             </div>
+
+            {/* Market Heat Map */}
+            <MarketHeatMap />
           </div>
 
           {/* Activity Feed Sidebar */}
