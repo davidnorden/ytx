@@ -13,6 +13,7 @@ import Leaderboard from "@/pages/Leaderboard";
 import Achievements from "@/pages/Achievements";
 import IPOs from "@/pages/IPOs";
 import Admin from "@/pages/Admin";
+import Subscription from "@/pages/Subscription";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -30,6 +31,7 @@ function Router() {
           <Route path="/leaderboard" component={Leaderboard} />
           <Route path="/achievements" component={Achievements} />
           <Route path="/ipos" component={IPOs} />
+          <Route path="/subscription" component={Subscription} />
           <Route path="/admin" component={Admin} />
         </>
       )}

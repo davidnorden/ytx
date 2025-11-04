@@ -48,6 +48,14 @@ I prefer simple language and clear explanations. I want iterative development, w
 - **Achievement System**: Automatic unlocking based on user actions (e.g., First Trade, Diamond Hands, Login Streaks).
 - **Daily Bonus Mechanics**: Progressive daily Ubit bonuses based on login streaks, maxing at 500 Ubits.
 - **IPO System**: Comprehensive Initial Public Offering system for channels, offering early investor bonuses and discounted initial prices. It manages active, upcoming, and completed IPOs.
+- **Subscription System (Premium)**: Monthly recurring subscription via Stripe:
+  - **Pricing**: $10/month subscription
+  - **Benefits**: 100,000 Ubits credited monthly (equivalent to $1,000 USD trading capital)
+  - **Integration**: Stripe Elements for payment processing, webhooks for event handling
+  - **Database Fields**: `stripeCustomerId`, `stripeSubscriptionId`, `subscriptionStatus`, `subscriptionEndDate`
+  - **Automation**: Stripe webhooks automatically credit Ubits on `invoice.paid` events
+  - **UI Features**: Premium badge indicator in navigation, dedicated `/subscription` page for management
+  - **Security**: Webhook signature verification, authenticated API routes, proper error handling
 
 ### Feature Specifications
 - **User Management**: Replit Auth, starting capital (1,000,000 Ubits), daily bonuses, profile management.
@@ -72,7 +80,7 @@ I prefer simple language and clear explanations. I want iterative development, w
 
 ### System Design Choices
 - **Shared Schema**: TypeScript types and Drizzle schemas shared between frontend and backend for type safety.
-- **Database Schema**: Includes tables for `users`, `youtubers`, `portfolio_holdings`, `transactions`, `achievements`, `user_achievements`, `ipos`, `ipo_participations`, and `sessions`.
+- **Database Schema**: Includes tables for `users` (with Stripe subscription fields), `youtubers`, `portfolio_holdings`, `transactions`, `achievements`, `user_achievements`, `ipos`, `ipo_participations`, and `sessions`.
 - **Project Structure**: Organized into `client/`, `server/`, and `shared/` directories, with clear separation for components, pages, hooks, utilities, database, storage, routes, and authentication logic.
 - **API Endpoints**: Comprehensive set of RESTful endpoints for authentication, YouTubers, portfolio, transactions, social features, IPOs, and admin operations.
 - **Concurrency Safety**:
@@ -83,5 +91,6 @@ I prefer simple language and clear explanations. I want iterative development, w
 - **Authentication**: Replit Auth (OpenID Connect)
 - **Database**: PostgreSQL (via Neon)
 - **YouTube Data API v3**: For fetching real-time channel statistics (subscriber counts, view counts, etc.)
-- **Frontend Frameworks/Libraries**: React, Wouter, Shadcn UI, Radix UI, Tailwind CSS, TanStack Query, React Hook Form, Zod, Framer Motion, canvas-confetti.
-- **Backend Libraries**: Node.js, Express, Drizzle ORM, express-session.
+- **Payment Processing**: Stripe (Subscriptions, Elements, Webhooks)
+- **Frontend Frameworks/Libraries**: React, Wouter, Shadcn UI, Radix UI, Tailwind CSS, TanStack Query, React Hook Form, Zod, Framer Motion, canvas-confetti, @stripe/react-stripe-js.
+- **Backend Libraries**: Node.js, Express, Drizzle ORM, express-session, Stripe SDK.

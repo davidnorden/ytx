@@ -108,6 +108,18 @@ export default function Home() {
                 <Link href="/achievements">
                   <Button variant="ghost" data-testid="link-achievements">Achievements</Button>
                 </Link>
+                <Link href="/subscription">
+                  <Button 
+                    variant={user?.subscriptionStatus === "active" || user?.subscriptionStatus === "trialing" ? "default" : "ghost"} 
+                    data-testid="link-subscription"
+                    className="gap-2"
+                  >
+                    {(user?.subscriptionStatus === "active" || user?.subscriptionStatus === "trialing") && (
+                      <span className="text-xs">⭐</span>
+                    )}
+                    Premium
+                  </Button>
+                </Link>
                 {user?.isAdmin && (
                   <Link href="/admin">
                     <Button variant="ghost" data-testid="link-admin">Admin</Button>
