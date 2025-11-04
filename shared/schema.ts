@@ -36,6 +36,10 @@ export const users = pgTable("users", {
   dailyBonusStreak: integer("daily_bonus_streak").notNull().default(0),
   totalTradesCount: integer("total_trades_count").notNull().default(0),
   isAdmin: boolean("is_admin").notNull().default(false),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  subscriptionStatus: varchar("subscription_status"),
+  subscriptionEndDate: timestamp("subscription_end_date"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

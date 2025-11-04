@@ -34,6 +34,9 @@ export interface IStorage {
   updateUserUbits(userId: string, ubits: number): Promise<void>;
   updateDailyBonus(userId: string, streak: number): Promise<void>;
   incrementTradeCount(userId: string): Promise<void>;
+  updateUserStripeInfo(userId: string, stripeCustomerId: string, stripeSubscriptionId: string, subscriptionStatus: string, subscriptionEndDate: Date): Promise<void>;
+  updateUserSubscriptionStatus(userId: string, subscriptionStatus: string, subscriptionEndDate: Date): Promise<void>;
+  addMonthlyUbits(userId: string, amount: number): Promise<void>;
   
   // YouTuber operations
   getAllYoutubers(): Promise<Youtuber[]>;
@@ -134,6 +137,40 @@ export class DatabaseStorage implements IStorage {
       .update(users)
       .set({
         totalTradesCount: sql`${users.totalTradesCount} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserStripeInfo(userId: string, stripeCustomerId: string, stripeSubscriptionId: string, subscriptionStatus: string, subscriptionEndDate: Date): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        stripeCustomerId,
+        stripeSubscriptionId,
+        subscriptionStatus,
+        subscriptionEndDate,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserSubscriptionStatus(userId: string, subscriptionStatus: string, subscriptionEndDate: Date): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        subscriptionStatus,
+        subscriptionEndDate,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async addMonthlyUbits(userId: string, amount: number): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        ubits: sql`${users.ubits} + ${amount}`,
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId));
