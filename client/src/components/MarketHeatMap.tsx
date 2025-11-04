@@ -71,11 +71,23 @@ export function MarketHeatMap() {
   const getSizeClass = (size: string) => {
     switch (size) {
       case "large":
-        return { grid: "col-span-2 row-span-2", height: "h-64" };
+        return { 
+          grid: "col-span-2 row-span-2", 
+          height: "h-64",
+          gradient: "bg-gradient-to-br from-orange-600/30 via-red-600/25 to-red-900/20"
+        };
       case "medium":
-        return { grid: "col-span-2", height: "h-40" };
+        return { 
+          grid: "col-span-2", 
+          height: "h-40",
+          gradient: "bg-gradient-to-br from-orange-700/25 via-red-700/20 to-red-900/15"
+        };
       default:
-        return { grid: "col-span-1", height: "h-32" };
+        return { 
+          grid: "col-span-1", 
+          height: "h-32",
+          gradient: "bg-gradient-to-br from-red-800/20 via-red-900/15 to-red-950/10"
+        };
     }
   };
 
@@ -130,7 +142,7 @@ export function MarketHeatMap() {
           return (
             <Link key={youtuber.id} href={`/youtuber/${youtuber.id}`}>
               <motion.div
-                className={`relative ${sizeClasses.height} ${sizeClasses.grid} ${colors.border} ${colors.bg} ${colors.glow} border rounded-md p-3 cursor-pointer overflow-hidden group`}
+                className={`relative ${sizeClasses.height} ${sizeClasses.grid} ${colors.border} border rounded-md p-3 cursor-pointer overflow-hidden group`}
                 data-testid={`heatmap-card-${youtuber.id}`}
                 whileHover={{ scale: 1.02 }}
                 transition={{
@@ -139,8 +151,14 @@ export function MarketHeatMap() {
                   },
                 }}
               >
-                {/* Background gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-br from-transparent to-background/50 opacity-0 group-hover:opacity-100 transition-opacity" />
+                {/* Base gradient background - brighter for larger cards */}
+                <div className={`absolute inset-0 ${sizeClasses.gradient}`} />
+                
+                {/* Subtle overlay for depth */}
+                <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-background/30" />
+                
+                {/* Hover brightening effect */}
+                <div className="absolute inset-0 bg-gradient-to-br from-orange-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
                 {/* Content */}
                 <div className="relative z-10 h-full flex flex-col justify-between">
