@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PortfolioSummary } from "@/components/PortfolioSummary";
 import { DailyBonusModal } from "@/components/DailyBonusModal";
 import { TickerTape } from "@/components/TickerTape";
+import { ThumbnailTicker } from "@/components/ThumbnailTicker";
 import { ActivityFeed } from "@/components/ActivityFeed";
 import { MarketPulse, LiveIndicator } from "@/components/MarketPulse";
 import { TrendingUp, TrendingDown, LogOut, Trophy, Search } from "lucide-react";
@@ -274,7 +275,10 @@ export default function Home() {
         </div>
       </main>
 
-      {/* Ticker Tape */}
+      {/* Thumbnail Ticker - Trending Stocks */}
+      <ThumbnailTicker />
+      
+      {/* Ticker Tape - Price Details */}
       <TickerTape />
 
       {/* Daily Bonus Modal */}
