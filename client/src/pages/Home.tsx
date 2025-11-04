@@ -12,6 +12,7 @@ import { TickerTape } from "@/components/TickerTape";
 import { ThumbnailTicker } from "@/components/ThumbnailTicker";
 import { ActivityFeed } from "@/components/ActivityFeed";
 import { MarketPulse, LiveIndicator } from "@/components/MarketPulse";
+import { MarketHeatMap } from "@/components/MarketHeatMap";
 import { TrendingUp, TrendingDown, LogOut, Trophy, Search } from "lucide-react";
 import { Link } from "wouter";
 import type { User, Youtuber, PortfolioHolding, Transaction } from "@shared/schema";
@@ -169,6 +170,9 @@ export default function Home() {
                 </Button>
               </Link>
             </div>
+
+            {/* Market Heat Map */}
+            <MarketHeatMap />
 
             <div className="grid gap-8 lg:grid-cols-2">
               {/* Holdings */}
