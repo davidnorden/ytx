@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown, Flame, Zap } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from "wouter";
 import type { Youtuber } from "@shared/schema";
 
@@ -143,8 +144,15 @@ export function MarketHeatMap() {
 
                 {/* Content */}
                 <div className="relative z-10 h-full flex flex-col justify-between">
-                  {/* Header with indicators */}
-                  <div className="flex items-start justify-between gap-2">
+                  {/* Header with avatar and indicators */}
+                  <div className="flex items-start gap-2">
+                    <Avatar className="h-10 w-10 shrink-0 border border-border">
+                      <AvatarImage src={youtuber.thumbnailUrl || undefined} alt={youtuber.name} className="object-cover" />
+                      <AvatarFallback className="text-xs font-semibold bg-gradient-to-br from-primary/20 to-primary/10">
+                        {youtuber.name.substring(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    
                     <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-sm truncate leading-tight">
                         {youtuber.name}
@@ -155,7 +163,7 @@ export function MarketHeatMap() {
                     </div>
                     
                     {/* Indicator badges */}
-                    <div className="flex gap-1">
+                    <div className="flex gap-1 shrink-0">
                       {stockIsHot && (
                         <Flame className="h-3.5 w-3.5 text-yellow-500" />
                       )}
